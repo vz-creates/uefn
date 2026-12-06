@@ -10,7 +10,9 @@
 		"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-FAB.json",
 		"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-MetaHuman.json",
 		"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-AudioLive.json",
-		"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-GaussianSplat.json"
+		"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-GaussianSplat.json",
+		"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-Canvas.json",
+		"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-GenerationServices.json"
 	],
 
 	"_comment_ValkyrieProjectSettings": "General settings to apply to user-created projects",
@@ -21,7 +23,8 @@
 		"bAutoLocalizationEnabled": true,
 		"bManualLocalizationEnabled": true,
 		"bMultiPluginProjectAllowed": false,
-		"bSharedModuleFeatureSetAvailable": false,
+		"bSharedModulesRequireEntitlement": true,
+		"bForksRequireEntitlement": true,
 		"bMultiProjectAllowed": true,
 		"bModuleIdNamedPlugins": true,
 		"bOnlinePluginFriendlyNameAllowed": false,
@@ -183,6 +186,7 @@
 			"/Script/ControlRig.RigUnit_HierarchyAddControl_ProxySettings",
 			"/Script/ControlRig.RigUnit_HierarchyAddControl_ShapeSettings",
 			"/Script/ControlRig.RigUnit_ParentConstraint_AdvancedSettings",
+			"/Script/ControlRig.RigUnit_ParentConstraintMath_AdvancedSettings",
 			"/Script/ControlRig.RigUnit_TwoBoneIKSimple_DebugSettings",
 			"/Script/ControlRig.RigUnit_AimBone_DebugSettings",
 			"/Script/ControlRig.RigUnit_AimConstraint_AdvancedSettings",
@@ -250,6 +254,7 @@
 			"/Script/ControlRigDynamics.RigDynamicsShapeCapsule",
 			"/Script/ControlRigDynamics.RigDynamicsShapeCollection",
 			"/Script/ControlRigDynamics.RigDynamicsShapeCollectionWithKey",
+			"/Script/ControlRigDynamics.RigDynamicsShapeConvex",
 			"/Script/ControlRigDynamics.RigDynamicsShapePlane",
 			"/Script/ControlRigDynamics.RigDynamicsSimulationDragSettings",
 			"/Script/ControlRigDynamics.RigDynamicsSimulationSpaceMotion",
@@ -468,7 +473,13 @@
 	},
 	"_comment_ValkyrieToolsetSettings": "Hidden AI toolsets and tools. 'Module.Toolset' hides a whole toolset, 'Module.Toolset.Tool' a single tool. Rows wrapped in forward slashes are regular expressions; anything else is a case-insensitive substring, so qualify a row enough not to catch a longer name.",
 	"ValkyrieToolsetSettings": {
-		"DeniedToolPatterns": [],
+		"_comment_DeniedToolPatterns": "Sequencer: Director Blueprint authoring; spawnable bindings, possessable conversion and spawnable template edits on the Sequencer providers; every experimental AnimMixer provider; Canvas Python characteristic authoring, which writes and runs .py files in the install.",
+		"DeniedToolPatterns": [
+			"/^AnimationAssistantToolset\\.SequencerDirectorToolset(\\..*)?$/",
+			"/^(SequencerScripting|SequencerScriptingEditor|LevelSequenceEditor)\\.\\w+\\.(\\w*Spawnable\\w*|ConvertToPossessable|ChangeActorTemplateClass)$/",
+			"/^MovieSceneAnimMixerScripting\\./",
+			"/^CanvasToolset\\.CanvasToolset\\.(ImportPythonCharacteristic|ReimportPythonCharacteristics)$/"
+		],
 		"DeniedSkillPaths": [
 			"/AnimationAssistantToolset/Python/animation_toolset/skills/director_PY.SequencerDirectorSkill",
 			"/AnimationAssistantToolset/Python/animation_toolset/skills/sequencer_gameplay_PY.SequencerGameplaySkill",
@@ -556,6 +567,9 @@
 			"/Fortnite",
 			"/Epic"
 		],
+		"_comment_HideInContentBrowser1": "Hotfix only. Full asset paths such as '/Game/Package.Asset' that must not be shown to the user in the content browser or any asset browser, matched by package so one entry covers a Blueprint and its generated class.",
+		"_comment_HideInContentBrowser2": "This must stay empty here (Valkyrie.Fortnite.ConfigValidation fails otherwise). Set it in the hotfixed copy of this file to pull an asset that has already shipped, and use the regular allow lists for anything that should never have been exposed.",
+		"HideInContentBrowser": [],
 		"AdditionalTemplateMaps": [
 			{
 				"BaseInfo": {
@@ -625,7 +639,8 @@
 			},
 			"Plugins": {
 				"Names": [
-					"PCGEditorMode"
+					"PCGEditorMode",
+					"Doodle"
 				]
 			},
 			"ContentEditors": {
@@ -654,6 +669,7 @@
 			"/Script/ControlRig.ControlRigPoseAsset":			{ "Rules": ["View","Create"] },
 			"/Script/ControlRig.ControlRigShapeLibrary":		{ "Rules": ["View","Create"] },
 			"/Script/OptimusCore.OptimusDeformer":				{ "Rules": ["View"] },
+			"/Script/PackedMesh.PackedMesh":													{ "Rules": ["View"] },
 			"/Script/ChaosClothAssetEngine.ChaosClothAsset":	{ "Rules": ["View", "Create", "Import"] },
 			"/Script/ChaosOutfitAssetEngine.ChaosOutfitAsset":	{ "Rules": ["View", "Create", "Import"] },
 			"/Script/CoreUObject.ObjectRedirector":				{ "Rules": ["View","Create"] },
@@ -1021,6 +1037,7 @@
 			"/Script/AnimationCore.TransformFilter":							{  },
 			"/Script/AnimationData.AnimationSequencerDataModel":				{  },
 			"/Script/AnimationModifiers.AnimationModifiersAssetUserData":		{  },
+			"/Script/AssetProvenance.ProvenanceAssetUserData":					{  },
 			"/Script/CRDLevelInstanceRuntime.LevelInstanceItemListComponent":	{  },
 			"/Script/CRD_GameStreamRuntime.CreativeGameStreamDeviceComponent":	{  },
 			"/Script/CRD_ModalDialogRuntime.ModalDialogVariant":				{ "Visible": true },
@@ -1039,6 +1056,7 @@
 			"/Script/ChaosCloth.ChaosClothConfig":                              {  },
 			"/Script/ChaosCloth.ChaosClothSharedSimConfig":                     {  },
 			"/Script/ChaosOutfitAssetEngine.ChaosOutfitAsset":                  { "Visible": true },
+			"/Script/ChaosOutfitAssetEngine.ChaosOutfitAssetBodyUserData":      {  },
 			"/Script/ChaosOutfitAssetEngine.ChaosOutfit":						{  },
 			"/Script/ChaosOutfitAssetEngine.ChaosSizedOutfitSource":			{  },
 			"/Script/ChaosOutfitAssetDataflowNodes.ChaosOutfitBodySizeBodyParts":	{  },
@@ -1140,6 +1158,7 @@
 			"/Script/ControlRig.RigUnit_ModifyTransforms_PerItem":				{  },
 			"/Script/ControlRig.RigUnit_MultiFABRIK_EndEffector":				{  },
 			"/Script/ControlRig.RigUnit_ParentConstraint_AdvancedSettings":		{  },
+			"/Script/ControlRig.RigUnit_ParentConstraintMath_AdvancedSettings":	{  },
 			"/Script/ControlRig.RigUnit_RotationConstraint_AdvancedSettings":	{  },
 			"/Script/ControlRig.RigUnit_SetMultiControlBool_Entry":				{  },
 			"/Script/ControlRig.RigUnit_SetMultiControlFloat_Entry":			{  },
@@ -1195,6 +1214,7 @@
 			"/Script/ControlRigDynamics.RigDynamicsShapeCapsule":				{  },
 			"/Script/ControlRigDynamics.RigDynamicsShapeCollection":			{  },
 			"/Script/ControlRigDynamics.RigDynamicsShapeCollectionWithKey":		{  },
+			"/Script/ControlRigDynamics.RigDynamicsShapeConvex":				{  },
 			"/Script/ControlRigDynamics.RigDynamicsShapePlane":					{  },
 			"/Script/ControlRigDynamics.RigDynamicsSimulationDragSettings":		{  },
 			"/Script/ControlRigDynamics.RigDynamicsSimulationSpaceMotion":		{  },
@@ -1439,6 +1459,7 @@
 			"/Script/Engine.MaterialExpressionDepthOfFieldFunction":							{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/Engine.MaterialExpressionDeriveNormalZ":									{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/Engine.MaterialExpressionDesaturation":									{ "Visible": true,	"Subclasses": "NativeOnly" },
+			"/Script/Engine.MaterialExpressionDeterminantSign":									{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/Engine.MaterialExpressionDistance":										{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/Engine.MaterialExpressionDistanceCullFade":								{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/Engine.MaterialExpressionDistanceFieldApproxAO":							{ "Visible": true,	"Subclasses": "NativeOnly" },
@@ -1613,6 +1634,7 @@
 			"/Script/EntityLevel.LevelEntity":													{ },
 			"/Script/EntityLevel.LevelEntitySceneComponent":									{ },
 			"/Script/EntityLevel.LevelEntityForwardNotificationComponent":						{ },
+			"/Script/PackedMesh.PackedMesh":													{ },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXAppend3Vector":				{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXAppend4Vector":				{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXBurn":						{ "Visible": true,	"Subclasses": "NativeOnly" },
@@ -1628,19 +1650,16 @@
 			"/Script/InterchangeImport.MaterialExpressionMaterialXOut":							{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXOver":						{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXOverlay":						{ "Visible": true,	"Subclasses": "NativeOnly" },
-			"/Script/InterchangeImport.MaterialExpressionMaterialXPlace2D":						{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXPlus":						{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXPremult":						{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXRamp4":						{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXRampLeftRight":				{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXRampTopBottom":				{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXRemap":						{ "Visible": true,	"Subclasses": "NativeOnly" },
-			"/Script/InterchangeImport.MaterialExpressionMaterialXRotate2D":					{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXScreen":						{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXSplitLeftRight":				{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXSplitTopBottom":				{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXUnpremult":					{ "Visible": true,	"Subclasses": "NativeOnly" },
-			"/Script/InterchangeImport.MaterialExpressionMaterialXSwizzle":						{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.MaterialExpressionMaterialXTextureSampleParameterBlur":	{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeImport.InterchangeFbxTranslatorSettings":						{ "Visible": true,	"Subclasses": "NativeOnly" },
 			"/Script/InterchangeOpenUSDImport.InterchangeUsdTranslatorSettings":						{ "Visible": true,	"Subclasses": "NativeOnly" },
@@ -2643,10 +2662,12 @@
 			"/Script/PCGEditor.PCGBuilderSettings":								{  },
 			"/Script/PCGEditor.PCGInteractiveToolBaseSettings":					{ "Subclasses": "NativeOnly" },
 			"/Script/PCGEditor.PCGPropertyBagHierarchyCategory":				{  },
+			"/Script/PCGEntityFrameworkInterop.PCGAddVersePackedMeshSettings":	{ "Visible": true },
 			"/Script/PCGEntityFrameworkInterop.PCGAddVerseStaticMeshComponent":	{ "Visible": true },
 			"/Script/PCGEntityFrameworkInterop.PCGCreateVerseEntity":			{ "Visible": true },
 			"/Script/PCGEntityFrameworkInterop.PCGDataFromEntitySettings":		{ "Visible": true },
 			"/Script/PCGEntityFrameworkInterop.PCGManagedEntities":				{ "Visible": true },
+			"/Script/PCGEntityFrameworkInterop.PCGPackedMeshDescriptorWrapper":	{  },
 			"/Script/PCGExternalDataInterop.PCGLoadAlembicSettings":			{ "Visible": true },
 			"/Script/PCGGeometryScriptInterop.PCGAppendMeshesFromPointsSettings":	{ "Visible": true },
 			"/Script/PCGGeometryScriptInterop.PCGBooleanOperationSettings":		{ "Visible": true },
@@ -3041,7 +3062,8 @@
 					"BrowseToPrefab",
 					"PushPrefabOverrides",
 					"ResetEntityPrefab",
-					"BreakEntityPrefab"
+					"BreakEntityPrefab",
+					"OpenBulkEntityEditor"
 				]
 			},
 			"LevelEditor.ElementContextMenu": {
@@ -3403,6 +3425,7 @@
 					"RewindDebugger",
 					"RewindDebugger2",
 					"RewindDebuggerDetails2",
+					"WidgetFinder",
 					"PlaceholderFixupTool"
 				]
 			},
@@ -3484,7 +3507,26 @@
 					"RewindDebugger",
 					"RewindDebugger2",
 					"RewindDebuggerDetails2",
+					"WidgetFinder",
 					"PlaceholderFixupTool"
+				]
+			},
+			"MaterialEditor": {
+				"AllowList": [
+					"Document",
+					"MaterialEditor_Preview",
+					"MaterialEditor_MaterialProperties",
+					"MaterialEditor_Palette",
+					"MaterialEditor_NamedReroutes",
+					"MaterialEditor_Find",
+					"MaterialEditor_PreviewSettings",
+					"MaterialEditor_ParameterDefaults",
+					"MaterialEditor_CustomPrimitiveData",
+					"MaterialEditor_Substrate",
+					"MaterialEditor_MaterialExpressionOverview",
+					"MaterialInstanceEditor_MaterialLayerProperties",
+					"MaterialStats_Grid",
+					"OldMaterialStats_Grid"
 				]
 			},
 			"MaterialInstanceEditor": {
@@ -3977,6 +4019,11 @@
 			{
 				"Type": "/Script/Engine.StaticMesh",
 				"AllowList": [ "MaterialSlots", "MaterialList", "Material", "Mesh", "Transform", "Miscellaneous", "File Path", "MeshReductionSettings", "PercentTriangles", "SelectLOD", "BodySetup", "ScreenSize", "MinLOD", "QualityLevelMinLOD", "LODForCollision", "StaticMeshSectionListNameLOD_0", "StaticMeshSectionListNameLOD_1", "StaticMeshSectionListNameLOD_2", "StaticMeshSectionListNameLOD_3", "StaticMeshSectionListNameLOD_4", "StaticMeshSectionListNameLOD_5", "StaticMeshSectionListNameLOD_6", "StaticMeshSectionListNameLOD_7", "LODGroup", "LODImport", "QualityLevelMinLOD", "AutoComputeLOD", "NumberOfLODs", "ApplyChanges", "MeshBuildSettings", "RecomputeNormals", "RecomputeTangents", "UseMikkTSpace", "ComputeWeightedNormals", "RemoveDegenerates", "BuildReversedIndexBuffer", "UseHighPrecisionTangentBasis", "UseFullPrecisionUVs", "UseBackwardsCompatibleF16TruncUVs", "GenerateLightmapUVs", "MinLightmapResolution", "SourceLightmapIndex", "DestinationLightmapIndex", "BuildScale", "DistanceFieldResolutionScale", "GenerateDistanceFieldAsIfTwoSided", "DistanceFieldReplacementMesh", "MaxLumenMeshCards", "PreserveArea", "PositionPrecision", "MinimumResidency", "KeepTrianglePercent", "TrimRelativeError", "FallbackTrianglePercent", "FallbackRelativeError", "NANITE_SourceImportFilename", "NaniteHiResButtons", "PositiveBoundsExtension", "NegativeBoundsExtension" ]
+			},
+			{
+				"Type": "/Script/Engine.MaterialInstance",
+				"DenyList": [ "LODMaterial", "bIsLODMaterial" ],
+				"bAllowListAllSubclassProperties": true
 			},
 			{
 				"Type": "/Script/Engine.SkeletalMesh",
@@ -4628,6 +4675,10 @@
 				"bAllowListAllProperties": true
 			},
 			{
+				"Type": "/Script/DoodleEditor.DoodleEditorSettings",
+				"AllowList": [ "Colors" ]
+			},
+			{
 				"Type": "/Script/PCGEditor.PCGEditorSettings",
 				"DenyList": [ "NodeDoubleClickAction", "bShowPauseButton", "bUseAlternatePauseButton", "OverridePausedButtonLabel", "OverrideNotPausedButtonLabel", "OverridePausedButtonTooltip", "bShowNodeDeterminismActionsRightClickContext", "TreatViewportAsGenerationSource" ]
 			},
@@ -4901,7 +4952,7 @@
 			},
 			{
 				"Type": "/Script/ValkyrieEditor.ValkyrieProjectSettingsEditorViewModel",
-				"AllowList": [ "Title", "Description", "DocsUrl", "VersePaths", "VerseVersion", "UGCLocDescriptor", "AutoLocalizationSettings", "ExperimentalAccessWarning" ]
+				"AllowList": [ "Title", "Description", "DocsUrl", "Thumbnail", "VersePaths", "VerseVersion", "UGCLocDescriptor", "AutoLocalizationSettings", "ExperimentalAccessWarning" ]
 			},
 			{
 				"Type": "/Script/Engine.CameraShakeBase",
@@ -4931,6 +4982,10 @@
 			{
 				"Type": "/Script/PCG.PCGMeshSpawnerSettingsBase",
 				"DenyList": [ "PostProcessFunctionNames" ]
+			},
+			{
+				"Type": "/Script/PCGEntityFrameworkInterop.PCGAddVersePackedMeshSettings",
+				"bAllowListAllProperties": true
 			},
 			{
 				"Type": "/Script/PCG.PCGSpawnActorSettings",
@@ -5450,7 +5505,7 @@
 				"WarnForDisallowedPropertiesPhase": 2
 			},
 			{
-				"Type": "/Script/Engine.Emitter",
+				"Type": "/Script/CascadeRuntime.Emitter",
 				"AllowList": [ "ArrowComponent", "ParticleSystemComponent", "SpriteComponent" ],
 				"WarnForDisallowedPropertiesPhase": 2
 			},
@@ -5783,7 +5838,7 @@
 			},
 			{
 				"Type": "/Script/Engine.SkeletalMesh",
-				"AllowList": [ "AssetImportData", "AssetUserData", "SourceModels", "MinQualityLevelLOD", "ThumbnailInfo", "SamplingInfo", "PostProcessAnimBlueprint", "bHasVertexColors", "VertexColorGuid", "PostProcessAnimBPLODThreshold", "ForwardAxis", "MorphTargets", "Sockets", "NaniteSettings" ],
+				"AllowList": [ "AssetImportData", "AssetUserData", "SourceModels", "MinQualityLevelLOD", "ThumbnailInfo", "SamplingInfo", "PostProcessAnimBlueprint", "bHasVertexColors", "VertexColorGuid", "PostProcessAnimBPLODThreshold", "ForwardAxis", "MorphTargets", "Sockets", "NaniteSettings", "BuildVersion" ],
 				"DenyList": [],
 				"WarnForDisallowedPropertiesPhase": 1
 			},
@@ -5864,7 +5919,7 @@
 				"AllowList": [ "TemplateParameterOverrides", "InstanceParameterOverrides", "OverrideParameters", "bAutoDestroy", "bRenderingEnabled", "OnSystemFinished", "RelativeLocation", "AutoAttachParent" ]
 			},
 			{
-				"Type": "/Script/Engine.ParticleSystemComponent",
+				"Type": "/Script/CascadeRuntime.ParticleSystemComponent",
 				"AllowList": [ "AutoAttachParent", "bOldPositionValid", "CustomTimeDilation", "InstanceParameters", "OldPosition", "Template", "WarmupTickRate", "WarmupTime" ]
 			},
 			{
@@ -6127,6 +6182,12 @@
 			{
 				"Type": "/Game/Athena/Environments/Blueprints/Water/BP_Athena_Water.BP_Athena_Water_C",
 				"AllowList": [ "Box", "WaterPost", "Water_Base", "Water_Plane" ],
+				"DenyList": [],
+				"WarnForDisallowedPropertiesPhase": 2
+			},
+			{
+				"Type": "/Game/Athena/Environments/Landscape/Blueprints/BP_Athena_SplineMesh.BP_Athena_SplineMesh_C",
+				"AllowList": [ "Meshes" ],
 				"DenyList": [],
 				"WarnForDisallowedPropertiesPhase": 2
 			},

@@ -4,7 +4,7 @@ A basic repository to track multiple UEFN related diffs.
 
 ## Updates
 
-- `v44.00`
+- [`v44.00`](https://github.com/vz-creates/uefn/commit/77a2c0d9ae388ac3bad3a3b6804a3b0674c1d56d)
 - [`v43.10`](https://github.com/vz-creates/uefn/commit/d4632695420d2792e39e8c5ffc1067f5aecf1ea2) | [`v43.00`](https://github.com/vz-creates/uefn/commit/12c7560861b378804814a5a2c466733b01599e30)
 - [`v42.40`](https://github.com/vz-creates/uefn/commit/58731ba15c71bf4aaba6bd1c020d7abe13ed2366) | [`v42.30`](https://github.com/vz-creates/uefn/commit/7beafee8e7a0d893035eef95a5fe7a906ff47761) | [`v42.20`](https://github.com/vz-creates/uefn/commit/5e1ea685c374d189c8b64a0b4e5df2cddaacd25b) | [`v42.10`](https://github.com/vz-creates/uefn/commit/2aab0fa62fb247cb46f224b39291f813a2c339ea) | [`v42.00`](https://github.com/vz-creates/uefn/commit/44ba8125269f7c88be73aaac6121095d3c3b2e3e)
 - [`v41.30`](https://github.com/vz-creates/uefn/commit/503e67a5dc8a55ea28fbff5783795187b7f9272d) | [`v41.20`](https://github.com/vz-creates/uefn/commit/24bae3fd4e27389836df11242a9bdf9dd185d15f) | [`v41.10`](https://github.com/vz-creates/uefn/commit/162391019ff2c469266563c842ba7f29bb8fb4e1) | [`v41.00`](https://github.com/vz-creates/uefn/commit/05b7e42326bcf4ef86d3911f46ffd0f33e0c6c34)

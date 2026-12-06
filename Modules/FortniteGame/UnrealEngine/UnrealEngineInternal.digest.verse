@@ -3,110 +3,9 @@ Copyright Epic Games, Inc. All Rights Reserved.
 #################################################
 Generated Digest of Verse API
 DO NOT modify this manually!
-Generated from build: ++Fortnite+Release-43.10-CL-60458657
+Generated from build: ++Fortnite+Release-44.00-CL-61084164
 #################################################
 #>
-
-AINavigation<public> := module {
-  @experimental
-  # Finds and returns the path between this entity's location and the
-  # target location.
-  (InEntity: entity).FindPath<epic_internal><native>(
-    Destination: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
-  )<suspends>: navigation_path
-
-  @experimental
-  # Finds and returns the path between this entity's location and the target
-  # location, filtering the path using supplied Query
-  (InEntity: entity).FindPath<epic_internal><native>(
-    Destination: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
-    Query: navigation_query
-  )<suspends>: navigation_path
-
-  # Result of a navigation request
-  navigation_find_path_result<epic_internal><native> := enum {
-    # The destination cannot be associated to the query's navigation_layer.
-    DestinationNonNavigable
-
-    # There is no path that connect the start and end location using the
-    # query parameters.
-    DestinationUnreachable
-
-    # The request contains invalid or missing data.
-    InvalidRequest
-
-    # Search limit was reached before a path could be found. The path leads to
-    # the closest location to the destination that the search had time to visit.
-    PartialReachedLimit
-
-    # The destination is unreachable. The path leads to the reachable location
-    # closest to the destination.
-    PartialUnreachable
-
-    # A valid navigation path was found.
-    PathFound
-
-    # The origin location cannot be associated to the query's navigation_layer.
-    StartLocationNonNavigable
-  }
-
-  # Navigation layers are various representations of the world that can be used
-  # by agents of different shapes and abilities
-  navigation_layer<epic_internal><native> := class<abstract>(asset) {}
-
-  # Use the most granular air field available
-  navigation_layer_air_auto<epic_internal><native> := class<final><concrete>(navigation_layer) {}
-
-  # Auto select a ground layer based on the user's collision component
-  navigation_layer_ground_auto<epic_internal><native> := class<final><concrete>(navigation_layer) {}
-
-  # Contains the resulting path and status from a find path query.
-  navigation_path<epic_internal><native> := class<epic_internal><final> {
-    # Returns the points that form the path. Fails if the path is invalid.
-    GetPathPoints<public><native>()<transacts><decides>: []navigation_path_point
-
-    # Whether this path completed successfully or encountered a problem.
-    Result<public><native>: navigation_find_path_result
-  }
-
-  # Describes the location and characteristics of a point along a
-  # navigation path.
-  navigation_path_point<epic_internal><native> := struct<concrete> {
-    @editable
-    # Position of the point in the world.
-    Location<public><native>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
-  }
-
-  @import_as("/Script/AINavigation.UCompositeNavigationQuery")
-  # Defines the parameters of a navigation query such as finding a path or
-  # projecting a point.
-  navigation_query<epic_internal><native> := class<final><concrete> {}
-
-  using { /UnrealEngine.com/Temporary/SpatialMath }
-  using { /Verse.org/Assets }
-  using { /Verse.org/Native }
-  using { /Verse.org/SceneGraph }
-  using { /Verse.org/Simulation }
-  # Verse path: /UnrealEngine.com/AINavigation
-  @experimental
-  @hide_in_editor
-  # This class adds the navigation system to the world simulation entity.
-  # This class adds the navigation system to the world simulation entity.
-  navigation_system_component<epic_internal><native> := class<final_super>(component) {}
-
-  @experimental
-  # Component that describes the navigation preferences of this entity and
-  # offers helpers to find paths using those preferences.
-  navigation_user_component<epic_internal><native> := class<final><final_super>(component) {
-    @editable
-    # Default navigation query parameters for this entity.
-    DefaultNavigationQuery<public><native>: navigation_query
-
-    OnAddedToScene<native><override>(): void
-
-    OnRemovingFromScene<native><override>(): void
-  }
-}
 
 Abilities<public> := module {
   @available { MinUploadedAtFNVersion := 4130 }
@@ -275,1291 +174,169 @@ BasicShapes<public> := module {
   }
 }
 
-Character<public> := module {
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  AlwaysPassFilter<epic_internal>(Ctx: character_context): logic = external {}
+Cadence<public> := module {
+  # Logs Message with the world, PIE instance, net mode, Cadence frame and
+  # whether the frame is being resimulated. Temporary, for testing
+  # <predicts> stepping.
+  LogPredicts<epic_internal><native>(Source: component, Message: string)<predicts>: void
 
-  # Module import path: /UnrealEngine.com/Character/CameraHelpers
-  CameraHelpers<epic_internal> := module {
-    ConvertInputVectorToWorldSpacePredicts<epic_internal><native>(
-      Index: int,
-      InputVector: (/Verse.org/SpatialMath:)vector3
-    ): (/Verse.org/SpatialMath:)vector3
+  @deprecated { Message := "Writes to \<predicts\> vars mark them dirty themselves; remove the call." }
+  # Marks one <predicts> var of Object for replication after a write. Writes
+  # mark the var themselves, so this does nothing a write has not done. Does
+  # nothing on clients. Logs a warning, once, if VarName is not a <predicts> var
+  # of Object.
+  MarkPredictsVarDirty<epic_internal><native>(Object: any, VarName: string)<transacts><predicts>: void
 
-    using { /Verse.org/Native }
-    using { /Verse.org/SceneGraph }
-    using { /Verse.org/Simulation }
-    using { /Verse.org/SpatialMath }
-    @experimental
-    (/UnrealEngine.com/Character/CameraHelpers:)GetPlayerByIndex<epic_internal><native>(
-      Index: int
-    )<transacts><decides>: player
+  @deprecated { Message := "Writes to \<predicts\> vars mark them dirty themselves; remove the call." }
+  # Marks every <predicts> var of Object for replication. Writes mark their var
+  # themselves, so this does nothing a write has not done. Does nothing
+  # on clients.
+  MarkPredictsVarsDirty<epic_internal><native>(Object: any)<transacts><predicts>: void
 
-    InitGameplayCameras<epic_internal><native>(Player: player)<transacts><decides>: void
-
-    @available { MinUploadedAtFNVersion := 4110 }
-    @experimental
-    RegisterCameraToPlayer<epic_internal>(
-      CameraComponent: camera_component,
-      Player: player,
-      ?Debug: logic = external {}
-    ): void = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  FindSkeletalAnimation<epic_internal>(E: entity): ?has_skeletal_animation = external {}
-
-  HasMovementIntent<epic_internal>(
-    Intent: (/Verse.org/SpatialMath:)vector3
-  )<computes><decides>: (/Verse.org/SpatialMath:)vector3 = external {}
-
-  # Module import path: /UnrealEngine.com/Character/InputHelpers
-  InputHelpers<epic_internal> := module {
-    @experimental
-    Crouch<epic_internal>: input_action(logic) = external {}
-
-    @experimental
-    Dodge<epic_internal>: input_action(logic) = external {}
-
-    @experimental
-    (/UnrealEngine.com/Character/InputHelpers:)GetPlayerByIndex<epic_internal><native>(
-      Index: int
-    )<decides><reads>: player
-
-    @experimental
-    Jump<epic_internal>: input_action(logic) = external {}
-
-    @experimental
-    Look<epic_internal>: input_action((/Verse.org/SpatialMath:)vector3) = external {}
-
-    @experimental
-    Move<epic_internal>: input_action((/Verse.org/SpatialMath:)vector3) = external {}
-
-    using { /Verse.org/Assets }
-    using { /Verse.org/Simulation }
-    using { /Verse.org/SpatialMath }
-    @experimental
-    TraversalMapping<epic_internal>: input_mapping = external {}
-  }
-
-  # Module import path: /UnrealEngine.com/Character/NodeHierarchyHelpers
-  NodeHierarchyHelpers<epic_internal> := module {
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    ChainToTarget<epic_internal>(
-      Target: subtype(fsm_state),
-      NodeList: []node,
-      Depth: int
-    )<transacts><decides>: []int = external {}
-
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    DeepestActiveAncestor<epic_internal>(
-      NodeList: []node,
-      ChainIdx: []int,
-      Active: []fsm_state
-    ): ?fsm_state = external {}
-
-    using { /Verse.org/Native }
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    DescendantNodes<epic_internal>(NodeList: []node, ParentInst: fsm_state): []node = external {}
-
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    FindActiveState<epic_internal>(Node: node, Active: []fsm_state)<transacts><decides>: fsm_state = external {}
-
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    IsOnChain<epic_internal>(ChainIdx: []int, Index: int)<computes><decides>: void = external {}
-
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    ReorderChainFirst<epic_internal>(NodeList: []node, ChainIdx: []int): []node = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  PhaseName<epic_internal>(Phase: transition_phase): string = external {}
-
-  # Module import path: /UnrealEngine.com/Character/StateMachineDebug
-  StateMachineDebug<epic_internal> := module {
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    DescribeTransition<epic_internal>(
-      Fsm: character_state_machine,
-      State: fsm_state,
-      Transition: exit_transition,
-      Phase: ?transition_phase
-    ): string = external {}
-
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    StateName<epic_internal>(Fsm: character_state_machine, Target: subtype(fsm_state)): string = external {}
-
-    using { /Verse.org/Native }
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    Trace<epic_internal>(State: fsm_state, Message: string): void = external {}
-
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    TraceRefusal<epic_internal>(
-      Fsm: character_state_machine,
-      Target: subtype(fsm_state),
-      Reason: string
-    ): void = external {}
-
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    TraceStartPacks<epic_internal>(
-      Debug: state_machine_debug_settings,
-      Attachments: []attached_pack
-    ): void = external {}
-  }
-
-  # Module import path: /UnrealEngine.com/Character/StateMachinePack
-  StateMachinePack<epic_internal> := module {
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    FindTemplate<epic_internal>(Nodes: []node, Target: subtype(fsm_state))<transacts><decides>: fsm_state = external {}
-
-    using { /Verse.org/Native }
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    IsAttached<epic_internal>(
-      AttachedPacks: []attached_pack,
-      Pack: hfsm_pack_component
-    )<transacts><decides>: void = external {}
-
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    IsSameState<epic_internal>(
-      Nodes: []node,
-      LeftClass: subtype(fsm_state),
-      RightClass: subtype(fsm_state)
-    )<transacts><decides>: void = external {}
-
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    PackPrecedes<epic_internal>(Left: attached_pack, Right: attached_pack)<computes><decides>: void = external {}
-
-    @available { MinUploadedAtFNVersion := 4200 }
-    @experimental
-    RebuildInjections<epic_internal>(
-      Nodes: []node,
-      AttachedPacks: []attached_pack,
-      Debug: state_machine_debug_settings
-    ): void = external {}
-  }
-
-  using { /UnrealEngine.com/Abilities }
+  using { /Verse.org }
   using { /Verse.org/Assets }
   using { /Verse.org/Native }
   using { /Verse.org/SceneGraph }
-  using { /Verse.org/SceneGraph/Movement }
-  using { /Verse.org/Simulation }
   using { /Verse.org/SpatialMath }
-  using { /Verse.org/StateMachine }
-  using { /Verse.org/Temporary/EpicGamesRestricted/Network }
-  # Verse path: /UnrealEngine.com/Character
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  alive_state<epic_internal> := class<final_super>(fsm_state) {
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnAction<override>(Event: character_action_request): character_action_result = external {}
-
-    OnReceive<override>(Event: state_event): state_receive_result = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  attached_pack<epic_internal> := struct {
-    Pack: hfsm_pack_component
-
-    Priority: int
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  behavior_mode<epic_internal> := enum {
-    Concurrent
-
-    Exclusive
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  character_action_request<epic_internal> := class<abstract>(state_event) {}
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  character_action_result<epic_internal> := enum {
-    ContinuePropagation
-
-    Processed
-
-    StopCurrentBranch
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  character_context<epic_internal> := class {
-    GetIsDead<public>()<reads>: logic = external {}
-
-    GetSpeed<public>()<reads>: float = external {}
-
-    Mover<epic_internal>: character_controller_component
-
-    PrintDebug<public>(Message: string): void = external {}
-
-    SetIsDead<public>(Dead: logic): void = external {}
-
-    var EnableDebug<public>: logic = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  character_controller_component<public><native> := class<final_super>(component) {
-    FinalizeSetup<protected>(): logic = external {}
-
-    GetDesiredFacing<public>()<reads>: (/Verse.org/SpatialMath:)vector3 = external {}
-
-    GetIntentVector<public>()<reads>: (/Verse.org/SpatialMath:)vector3 = external {}
-
-    GetIsCrouching<public>()<decides><reads>: void = external {}
-
-    GetIsDodgeRequested<public>()<decides><reads>: void = external {}
-
-    GetIsDodging<public>()<decides><reads>: void = external {}
-
-    GetIsJumpRequested<public>()<decides><reads>: void = external {}
-
-    GetIsJumping<public>()<decides><reads>: void = external {}
-
-    GetIsOnGround<public>()<decides><reads>: void = external {}
-
-    GetMoveInput<public>()<reads>: (/Verse.org/SpatialMath:)vector3 = external {}
-
-    GetVelocity<public>()<reads>: (/Verse.org/SpatialMath:)vector3 = external {}
-
-    IsReady<protected>(): logic = external {}
-
-    OnBeginSimulation<override>(): void = external {}
-
-    OnBeginSimulationInternal<override>(): void = external {}
-
-    RunStateMachine<epic_internal>(
-      StateMachineComponent: character_state_machine_component,
-      DeltaTime: float
-    ): void = external {}
-
-    SetDesiredFacing<public>(InFacing: (/Verse.org/SpatialMath:)vector3): void = external {}
-
-    SetIntentVector<public>(InIntent: (/Verse.org/SpatialMath:)vector3): void = external {}
-
-    SetIsCrouchRequested<public>(InIsCrouchRequested: logic): void = external {}
-
-    SetIsDodgeRequested<public>(InIsDodgeRequested: logic): void = external {}
-
-    SetIsJumpRequested<public>(InIsJumpRequested: logic): void = external {}
-
-    SetMoveInput<public>(InMoveInput: (/Verse.org/SpatialMath:)vector3): void = external {}
-
-    UpdateTick<protected>(DeltaTime: float): void = external {}
-
-    var IsAuthority<protected>: logic = external {}
-  }
-
-  character_falling_mode<epic_internal><native> := class(character_movement_mode) {
-    @editable
-    AirControlPercentage<public><native>: float = external {}
-
-    @editable
-    ClampTerminalVerticalSpeed<public><native>: logic = external {}
-
-    @editable
-    FallingAngularFriction<public><native>: float = external {}
-
-    @editable
-    FallingDeceleration<public><native>: float = external {}
-
-    @editable
-    FallingLateralFriction<public><native>: float = external {}
-
-    @editable
-    IgnoreGravity<public><native>: logic = external {}
-
-    @editable
-    OverTerminalSpeedFallingDeceleration<public><native>: float = external {}
-
-    @editable
-    TerminalMovementPlaneSpeed<public><native>: float = external {}
-
-    @editable
-    TerminalVerticalSpeed<public><native>: float = external {}
-
-    @editable
-    VerticalFallingDeceleration<public><native>: float = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  character_input_buffer<epic_internal><native> := class {
-    (/UnrealEngine.com/Character/character_input_buffer:)HasMovementIntent<public>()<decides><reads>: void = external {}
-
-    (/UnrealEngine.com/Character/character_input_buffer:)Reset<public>(): void = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  character_interact_request<epic_internal> := class(character_action_request) {}
-
-  character_movement_component<epic_internal><native> := class(modal_movement_component) {
-    @editable
-    Acceleration<public><native>: float = external {}
-
-    @editable
-    BrakingFriction<public><native>: ?float = external {}
-
-    @editable
-    BrakingFrictionFactor<public><native>: float = external {}
-
-    @editable
-    Deceleration<public><native>: float = external {}
-
-    GetMoveInput<public><native>()<reads>: (/Verse.org/SpatialMath:)vector3
-
-    GetOrientationIntent<public><native>()<reads>: (/Verse.org/SpatialMath:)vector3
-
-    @editable
-    GroundFriction<public><native>: float = external {}
-
-    IsCrouching<public><native>()<decides><reads>: void
-
-    IsJumpPressed<public><native>()<decides><reads>: void
-
-    IsJumping<public><native>()<decides><reads>: void
-
-    IsOnGround<public><native>()<decides><reads>: void
-
-    @editable
-    MaxSpeed<public><native>: float = external {}
-
-    @editable
-    MaxStepHeight<public><native>: float = external {}
-
-    @editable
-    MaxWalkableSlopeAngle<public><native>: float = external {}
-
-    OnInitializedInternal<native><override>(): void
-
-    OnUninitializingInternal<native><override>(): void
-
-    SetIsJumpPressed<public><native>(InJumpPressed: logic): void
-
-    SetMoveInput<public><native>(InMove: (/Verse.org/SpatialMath:)vector3): void
-
-    SetOrientationIntent<public><native>(InOrientationIntent: (/Verse.org/SpatialMath:)vector3): void
-
-    SetPlayer<public><native>(InPlayer: ?player)<transacts>: void
-
-    ToggleCrouch<public><native>(): void
-
-    @editable
-    TurningBoost<public><native>: float = external {}
-
-    @editable
-    TurningRate<public><native>: float = external {}
-  }
-
-  character_movement_mode<epic_internal><native> := class<abstract>(movement_mode) {
-    @editable
-    AccelerationOverride<public><native>: ?float = external {}
-
-    @editable
-    ApplyAngularVelocityToTarget<public><native>: logic = external {}
-
-    ApplyMove<override>(FrameParams: frame_params, CumulativeMove: proposed_move)<reads>: move_result = external {}
-
-    @editable
-    MaxSpeedOverride<public><native>: ?float = external {}
-
-    ProposeMove<override>(FrameParams: frame_params)<reads>: proposed_move = external {}
-
-    @editable
-    RemainUpright<public><native>: logic = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
-  character_orbit_camera_component<epic_internal> := class(perspective_camera_component) {
-    GetAngleOffset<public>()<transacts>: float = external {}
-
-    OnBeginSimulation<override>(): void = external {}
-
-    OnLook<public>(LookDelta: (/Verse.org/SpatialMath:)vector3)<transacts>: void = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
-  character_orbit_camera_modifier<epic_internal> := class(internal_camera_modifier) {
-    Evaluate<override>(InValue: camera_state)<reads>: camera_state = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  character_spawn_item_ability_component<epic_internal> := class(spawn_item_ability_component) {
-    ResolveSpawnOrigin<override>()<transacts>: ?origin = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  character_state_machine<epic_internal> := class(state_machine) {
-    AddNode<epic_internal>(Node: node): void = external {}
-
-    AddPack<epic_internal>(Attachment: attached_pack): void = external {}
-
-    AddPacks<epic_internal>(Attachments: []attached_pack): void = external {}
-
-    Context<epic_internal>: character_context
-
-    Debug<epic_internal>: state_machine_debug_settings
-
-    Dispatch<public>(Event: state_event, ?ChildFirst: logic = external {}): logic = external {}
-
-    FindActiveStateOfClass<epic_internal>(Target: subtype(fsm_state))<reads>: ?fsm_state = external {}
-
-    FindFirstStateTemplate<epic_internal>(Target: subtype(fsm_state))<transacts><decides>: fsm_state = external {}
-
-    (/UnrealEngine.com/Character/character_state_machine:)IsAttached<epic_internal>(
-      Pack: hfsm_pack_component
-    )<transacts><decides>: void = external {}
-
-    PerformTransition<epic_internal>(
-      State: fsm_state,
-      Transition: exit_transition,
-      ?Phase: ?transition_phase = external {}
-    ): logic = external {}
-
-    RegisterActiveState<epic_internal>(State: fsm_state): void = external {}
-
-    RemovePack<epic_internal>(Owner: ?hfsm_pack_component): void = external {}
-
-    ReselectChildrenOf<epic_internal>(ParentInst: fsm_state, ?ForceNew: logic = external {}): void = external {}
-
-    ReselectRoots<epic_internal>(?ForceNew: logic = external {}): void = external {}
-
-    RunStateTick<epic_internal>(State: fsm_state, DeltaTime: float): state_receive_result = external {}
-
-    SendEventToTransitions<epic_internal>(State: fsm_state, Event: state_event): state_receive_result = external {}
-
-    Start<epic_internal>(BaseStates: []fsm_state, Attachments: []attached_pack): void = external {}
-
-    Tick<public>(DeltaTime: float): void = external {}
-
-    TransitTo<epic_internal>(Target: subtype(fsm_state)): logic = external {}
-
-    UnregisterActiveState<epic_internal>(State: fsm_state): void = external {}
-
-    var AttachedPacks<epic_internal>: []attached_pack = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  character_state_machine_component<epic_internal><native> := class<final_super>(component, has_character_requests) {
-    AttachPack<public>(Pack: hfsm_pack_component, ?RequestedPriority: int = external {}): void = external {}
-
-    AttachPack<public>(PackEntity: entity, ?RequestedPriority: int = external {}): void = external {}
-
-    Can<override>(Event: character_action_request): logic = external {}
-
-    DetachPack<public>(Pack: hfsm_pack_component): void = external {}
-
-    DetachPack<public>(PackEntity: entity): void = external {}
-
-    Do<override>(Event: character_action_request): void = external {}
-
-    IsStateActive<public>(StateType: subtype(fsm_state))<decides><reads>: void = external {}
-
-    IsStateMachineRunning<public>()<decides><reads>: void = external {}
-
-    RunStateMachine<public>(InputBuffer: character_input_buffer): void = external {}
-
-    StartStateMachine<public>(): void = external {}
-  }
-
-  character_walking_mode<epic_internal><native> := class(character_movement_mode) {
-    @editable
-    MaintainHorizontalGroundVelocity<public><native>: logic = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  condition_by_predicate<epic_internal> := class<concrete>(entry_condition) {
-    Evaluate<override>(Template: fsm_state, Ctx: character_context, Fsm: character_state_machine): logic = external {}
-
-    GetDebugDetails<override>(): string = external {}
-
-    @editable
-    Predicate<epic_internal>: ?condition_predicate = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  condition_predicate<epic_internal> := class<abstract> {
-    Evaluate<epic_internal>(Ctx: character_context, Fsm: character_state_machine): logic = external {}
-
-    GetDebugInfo<epic_internal>(): string = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  dead_state<epic_internal> := class<final_super>(fsm_state) {
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnEnter<override>(): void = external {}
-
-    OnReceive<override>(Event: state_event): state_receive_result = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  died_event<epic_internal> := class(state_event) {}
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  dodge_request<epic_internal> := class(character_action_request) {}
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  dodge_state<epic_internal> := class<final_super>(fsm_state) {
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnAction<override>(Event: character_action_request): character_action_result = external {}
-
-    OnEnter<override>(): void = external {}
-
-    OnExit<override>(): void = external {}
-
-    OnUpdate<override>(Ctx: character_context, DeltaTime: float): void = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  entry_condition<epic_internal> := class<abstract>(state_rule) {
-    Evaluate<epic_internal>(
-      Template: fsm_state,
-      Ctx: character_context,
-      Fsm: character_state_machine
-    ): logic = external {}
-
-    @editable
-    @display_priority("2")
-    Target<epic_internal>: ?subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  example_game_npc_component<epic_internal> := class<final_super>(character_controller_component) {
-    UpdateTick<override>(DeltaTime: float): void = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  example_game_player_component<epic_internal> := class<final_super>(local_character_controller_component) {
-    UpdateTick<override>(DeltaTime: float): void = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  example_game_test_component<epic_internal> := class<final_super>(component) {
-    OnSimulate<override>()<suspends>: void = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  exit_transition<epic_internal> := class<abstract>(state_rule) {
-    @editable
-    @display_priority("3")
-    Destination<epic_internal>: ?subtype(fsm_state) = external {}
-
-    Evaluate<epic_internal>(State: fsm_state, Ctx: character_context, Fsm: character_state_machine): logic = external {}
-
-    @editable
-    @display_priority("5")
-    Execution<epic_internal>: ?transition_execution = external {}
-
-    OnReceive<epic_internal>(
-      State: fsm_state,
-      Event: state_event,
-      Ctx: character_context,
-      Fsm: character_state_machine
-    ): state_receive_result = external {}
-
-    @editable
-    @display_priority("4")
-    Phase<epic_internal>: transition_phase = external {}
-
-    PreTransit<epic_internal>(
-      State: fsm_state,
-      Ctx: character_context,
-      Fsm: character_state_machine
-    ): logic = external {}
-
-    @editable
-    @display_priority("2")
-    Source<epic_internal>: ?subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  fall_state<epic_internal> := class<final_super>(fsm_state) {
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnEnter<override>(): void = external {}
-
-    OnExit<override>(): void = external {}
-
-    OnUpdate<override>(Ctx: character_context, DeltaTime: float): void = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  fsm_state<epic_internal> := class<final_super><abstract>(state) {
-    CanEnter<epic_internal>()<transacts><decides>: void = external {}
-
-    Context<epic_internal>: ?character_context = external {}
-
-    DebugName<epic_internal>: string = external {}
-
-    HasAncestor<epic_internal>(Target: subtype(fsm_state)): logic = external {}
-
-    @editable
-    Mode<epic_internal>: behavior_mode = external {}
-
-    OnAction<epic_internal>(Event: character_action_request): character_action_result = external {}
-
-    OnEnter<override>(): void = external {}
-
-    OnExit<override>(): void = external {}
-
-    OnReceive<override>(StateEvent: state_event): state_receive_result = external {}
-
-    OnUpdate<epic_internal>(Ctx: character_context, DeltaTime: float): void = external {}
-
-    Owner<epic_internal>: ?hfsm_pack_component = external {}
-
-    OwningStateMachine<epic_internal>: ?character_state_machine = external {}
-
-    Parent<override>: state_container = external {}
-
-    @editable
-    ParentId<epic_internal>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<epic_internal>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<epic_internal>: subtype(fsm_state) = external {}
-
-    TryReselectParent<public>(?ForceNew: logic = external {}): void = external {}
-
-    TryReselectRoots<public>(?ForceNew: logic = external {}): void = external {}
-
-    TryTransitTo<public>(Target: subtype(fsm_state)): logic = external {}
-
-    var Rules<epic_internal>: ?state_rules = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  ground_state<epic_internal> := class<final_super>(fsm_state) {
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnAction<override>(Event: character_action_request): character_action_result = external {}
-
-    OnUpdate<override>(Ctx: character_context, DeltaTime: float): void = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  has_character_requests<epic_internal> := interface {
-    Can<public>(Event: character_action_request): logic
-
-    Do<public>(Event: character_action_request): void
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  hfsm_attach_test_component<epic_internal> := class<final_super>(component) {
-    OnSimulate<override>()<suspends>: void = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  hfsm_pack_component<epic_internal> := class<final_super>(component) {
-    @editable
-    DefaultPriority<epic_internal>: int = external {}
-
-    @editable
-    EntryConditions<epic_internal>: []entry_condition = external {}
-
-    @editable
-    ExitTransitions<epic_internal>: []exit_transition = external {}
-
-    @editable
-    PackName<public>: string = external {}
-
-    @editable
-    States<epic_internal>: []fsm_state = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  idle_state<epic_internal> := class<final_super>(fsm_state) {
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnUpdate<override>(Ctx: character_context, DeltaTime: float): void = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  in_air_state<epic_internal> := class<final_super>(fsm_state) {
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnEnter<override>(): void = external {}
-
-    OnExit<override>(): void = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  jump_execution<epic_internal> := class<concrete>(transition_execution) {
-    Execute<override>(State: fsm_state, Ctx: character_context, Fsm: character_state_machine): logic = external {}
-
-    GetDebugInfo<override>(): string = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  jump_request<epic_internal> := class(character_action_request) {}
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  jump_state<epic_internal> := class<final_super>(fsm_state) {
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnExit<override>(): void = external {}
-
-    OnUpdate<override>(Ctx: character_context, DeltaTime: float): void = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  local_character_controller_component<public> := class(character_controller_component) {
-    FinalizeSetup<override>(): logic = external {}
-
-    OnEndSimulation<override>(): void = external {}
-
-    OnJump<protected>(Arg: tuple(player, logic)): void = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  locomotion_state<epic_internal> := class<final_super>(fsm_state) {
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnUpdate<override>(Ctx: character_context, DeltaTime: float): void = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  maximum_speed_predicate<epic_internal> := class<concrete>(condition_predicate) {
-    Evaluate<override>(Ctx: character_context, Fsm: character_state_machine): logic = external {}
-
-    GetDebugInfo<override>(): string = external {}
-
-    @editable
-    Speed<epic_internal>: float = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  minimum_speed_predicate<epic_internal> := class<concrete>(condition_predicate) {
-    Evaluate<override>(Ctx: character_context, Fsm: character_state_machine): logic = external {}
-
-    GetDebugInfo<override>(): string = external {}
-
-    @editable
-    Speed<epic_internal>: float = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  movement_intention_request<epic_internal> := class(character_action_request) {
-    WorldIntent<public>: (/Verse.org/SpatialMath:)vector3
-  }
-
-  @hide_in_editor
-  network_physics_component<epic_internal><native> := class<epic_internal><final_super>(component) {
-    OnBeginSimulationInternal<native><override>(): void
-
-    OnEndSimulationInternal<native><override>(): void
-
-    @replicated("RepNotify")
-    var OwnerInputHistory<epic_internal><native>: network_physics_input_history = external {}
-
-    @replicated("RepNotify")
-    var RemoteInputHistory<epic_internal><native>: network_physics_remote_input_history = external {}
-
-    @replicated("RepNotify")
-    var StateHistory<epic_internal><native>: network_physics_state_history = external {}
-  }
-
-  @replicatable
-  network_physics_input_history<epic_internal><native> := struct {}
-
-  @replicatable
-  network_physics_remote_input_history<epic_internal><native> := struct {}
-
-  @replicatable
-  network_physics_state_history<epic_internal><native> := struct {}
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  no_anim<epic_internal> := class<final><castable><concrete>(modifier(skeleton)) {
-    Evaluate<override>(InValue: skeleton)<reads>: skeleton = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  node<epic_internal> := struct {
-    FilterConditions: node_filter_conditions = external {}
-
-    Make: node_factory
-
-    Mode: behavior_mode
-
-    Owner: ?hfsm_pack_component = external {}
-
-    Rules: state_rules = external {}
-
-    Template: fsm_state
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  node_factory<epic_internal> := type {
-    _(
-      : state_container,
-      : character_state_machine,
-      : character_context,
-      : fsm_state,
-      : ?hfsm_pack_component
-    )<transacts>: fsm_state
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  node_filter_conditions<epic_internal> := type { _(: character_context): logic }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  pack_priority<epic_internal><native> := struct<concrete> {
-    @editable
-    Pack: ?castable_concrete_subtype(entity) = external {}
-
-    @editable
-    Priority: int = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  respawned_event<epic_internal> := class(state_event) {}
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  run_state<epic_internal> := class<final_super>(fsm_state) {
-    CanEnter<override>()<transacts><decides>: void = external {}
-
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnEnter<override>(): void = external {}
-
-    OnExit<override>(): void = external {}
-
-    OnUpdate<override>(Ctx: character_context, DeltaTime: float): void = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  spawn_item_ability<epic_internal> := class(ability(spawn_item_context, spawn_item_effect)) {
-    MakeAbility<override>()<transacts>: spawn_item_effect = external {}
-
-    MakeContext<override>()<transacts>: spawn_item_context = external {}
-
-    var ActiveEffects<override>: []spawn_item_effect = external {}
-
-    var Icon<override>: texture = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  spawn_item_ability_component<epic_internal> := class<final_super>(component) {
-    OnBeginSimulation<override>(): void = external {}
-
-    OnSimulate<override>()<suspends>: void = external {}
-
-    @editable
-    Prefab<epic_internal>: castable_concrete_subtype(entity) = external {}
-
-    ResolveSpawnOrigin<epic_internal>()<transacts>: ?origin = external {}
-
-    @editable
-    var UnspawnDuration<public>: float = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  spawn_item_context<epic_internal> := class<concrete>(ability_context) {
-    Prefab<epic_internal>: castable_concrete_subtype(entity) = external {}
-
-    SpawnOrigin<epic_internal>: ?origin = external {}
-
-    UnspawnDuration<epic_internal>: float = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  spawn_item_effect<epic_internal> := class(ability_effect) {
-    AbilityComponent<override>: spawn_item_effect_component = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  spawn_item_effect_component<epic_internal> := class(ability_effect_component) {
-    OnBeginUse<override>()<transacts>: void = external {}
-
-    OnEndUse<override>(Reason: ?cancel_reason)<transacts>: void = external {}
-
-    OnSimulate<override>()<suspends>: void = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  state_machine_debug_display<epic_internal> := class {
-    Draw<epic_internal>(
-      Roots: []fsm_state,
-      Active: []fsm_state,
-      Base: (/Verse.org/SpatialMath:)vector3
-    ): void = external {}
-
-    Hide<epic_internal>(): void = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  state_machine_debug_settings<epic_internal> := class<concrete> {}
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  state_rule<epic_internal> := class<abstract> {
-    @editable
-    @display_priority("1")
-    DebugName<epic_internal>: string = external {}
-
-    GetDebugDetails<epic_internal>(): string = external {}
-
-    GetDebugInfo<epic_internal><final>(): string = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  state_rules<epic_internal> := class {}
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  @deprecated { Message := "Use state_container directly" }
-  template_parent<epic_internal> := class(state_container) {}
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  tick_event<epic_internal> := class(state_event) {
-    TimeSinceLastTick<public>: float
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  transition_by_predicate<epic_internal> := class<concrete>(exit_transition) {
-    Evaluate<override>(State: fsm_state, Ctx: character_context, Fsm: character_state_machine): logic = external {}
-
-    GetDebugDetails<override>(): string = external {}
-
-    @editable
-    Predicate<epic_internal>: ?condition_predicate = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  transition_execution<epic_internal> := class<abstract> {
-    Execute<epic_internal>(State: fsm_state, Ctx: character_context, Fsm: character_state_machine): logic = external {}
-
-    GetDebugInfo<epic_internal>(): string = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  transition_phase<epic_internal> := enum {
-    PostUpdate
-
-    PreUpdate
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  visual_attachment_component<public> := class<final_super>(component) {
-    AttachToSlot<public>(Child: entity, Slot: visual_attachment_slot)<transacts>: logic = external {}
-
-    DespawnSlot<public>(Slot: visual_attachment_slot): void = external {}
-
-    GetSlotEntity<public>(Slot: visual_attachment_slot)<decides><reads>: entity = external {}
-
-    GetSlotOrigin<public>(Slot: visual_attachment_slot)<transacts><decides>: origin = external {}
-
-    OnBeginSimulation<override>(): void = external {}
-
-    SpawnSlot<public>(Slot: visual_attachment_slot): ?entity = external {}
-
-    @editable
-    var (/UnrealEngine.com/Character/visual_attachment_component:)Input<public>: visual_attachment_input = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  visual_attachment_input<public> := class<concrete> {
-    @editable
-    (/UnrealEngine.com/Character/visual_attachment_input:)Back<public>: visual_attachment_slot_config = external {}
-
-    GetSlotConfig<public>(Slot: visual_attachment_slot)<reads>: visual_attachment_slot_config = external {}
-
-    @editable
-    Head<public>: visual_attachment_slot_config = external {}
-
-    @editable
-    LeftHand<public>: visual_attachment_slot_config = external {}
-
-    @editable
-    RightHand<public>: visual_attachment_slot_config = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  visual_attachment_slot<public> := enum {
-    (/UnrealEngine.com/Character/visual_attachment_slot:)Back
-
-    Head
-
-    LeftHand
-
-    RightHand
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  visual_attachment_slot_config<public> := class<concrete> {
-    @editable
-    AutoSpawn<public>: logic = external {}
-
-    @editable
-    BoneName<public>: string = external {}
-
-    @editable
-    LocalTransform<public>: (/Verse.org/SpatialMath:)transform = external {}
-
-    @editable
-    Mesh<public>: mesh = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4200 }
-  @experimental
-  walk_state<epic_internal> := class<final_super>(fsm_state) {
-    CanEnter<override>()<transacts><decides>: void = external {}
-
-    DebugName<override>: string = external {}
-
-    Mode<override>: behavior_mode = external {}
-
-    OnEnter<override>(): void = external {}
-
-    OnExit<override>(): void = external {}
-
-    OnUpdate<override>(Ctx: character_context, DeltaTime: float): void = external {}
-
-    ParentId<override>: ?subtype(fsm_state) = external {}
-
-    RegisterNode<override>(
-      InStateMachine: character_state_machine,
-      ?Pack: ?hfsm_pack_component = external {}
-    ): void = external {}
-
-    StateId<override>: subtype(fsm_state) = external {}
+  # Verse path: /UnrealEngine.com/Cadence
+  @available { MinUploadedAtFNVersion := 4000 }
+  @deprecated { Message := "Subscribe to the player\'s input_events from player_input.GetInputEvents; Cadence forwards the owner\'s input to every client and derives the entity\'s driver from the subscription." }
+  # Input events scoped to an entity instead of a player. While Cadence runs
+  # they signal the input of whichever player possesses the entity (the Agent of
+  # its possessable_component), on the server and on every client that sees
+  # the entity.
+  #  Subscribe <predicts> handlers here to predict an entity another player
+  #  drives: a player_input's events reach only that player's own client.
+  #  The possessing player must still enable the input_mapping, through
+  #  its player_input.
+  possessed_input_component<public><native> := class<epic_internal><final_super>(component) {
+    # Returns the input_events object for the given input_action, signaled with
+    # the possessing player's input for it.
+    GetInputEvents<public><native>(ActionToBind: input_action(t) where t: type): (/Verse.org:)Input.input_events(t)
+
+    MakeFloatInputEvents<epic_internal><native_callable>(): (/Verse.org:)Input.input_events(float) = external {}
+
+    MakeLogicInputEvents<epic_internal><native_callable>(): (/Verse.org:)Input.input_events(logic) = external {}
+
+    MakeVector3InputEvents<epic_internal><native_callable>(): (/Verse.org:)Input.input_events(
+      (/Verse.org/SpatialMath:)vector3
+    ) = external {}
   }
 }
 
+@available { MinUploadedAtFNVersion := 4400 }
+# Module import path: /UnrealEngine.com/Characters
 Characters<public> := module {
+  # Module import path: /UnrealEngine.com/Characters/Cosmetics
   Cosmetics<public> := module {
-    @experimental
-    cosmetic<public><native> := class<epic_internal><abstract><unique>(asset) {
-      # Full description, read from the backing uasset.
+    @available { MinUploadedAtFNVersion := 4400 }
+    # The style every cosmetic provides. Its prefab is the cosmetic's display
+    # data, and the fallback for styles the cosmetic does not provide.
+    DefaultCosmeticStyle<public>: cosmetic_style = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    InternalGetDefaultCosmeticStyle<epic_internal><native_callable>()<computes>: cosmetic_style = external {}
+
+    # Module import path: /UnrealEngine.com/Characters/Cosmetics/Outfits
+    Outfits<public> := module {
+      @available { MinUploadedAtFNVersion := 4400 }
+      InternalGetOutfitCosmeticCategory<epic_internal><native_callable>()<computes>: cosmetic_category = external {}
+
+      using { /Verse.org/Native }
+      @available { MinUploadedAtFNVersion := 4300 }
+      OutfitCosmeticCategory<public>: cosmetic_category = external {}
+    }
+
+    cosmetic<public><native> := class<abstract><unique><castable> {
+      # Full description, read from the default style's prefab.
       GetDescription<public><native>()<reads>: message
 
-      # Icon, if the backing uasset has one.
+      # Icon, if the default style's prefab has one.
       GetIcon<public><native>()<reads>: ?texture
 
-      # Display name, read from the backing uasset.
+      # Display name, read from the default style's prefab.
       GetName<public><native>()<reads>: message
 
-      # Short description, read from the backing uasset.
+      # Short description, read from the default style's prefab.
       GetShortDescription<public><native>()<reads>: message
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      @editable
+      # The prefab that presents this cosmetic in each style. The
+      # DefaultCosmeticStyle prefab's description_component and icon_component
+      # are the cosmetic's display data.
+      Styles<public><native>: [cosmetic_style]castable_concrete_subtype(cosmetic_prefab) = external {}
     }
 
     using { /Verse.org/Assets }
     using { /Verse.org/Native }
+    using { /Verse.org/Presentation }
     using { /Verse.org/SceneGraph }
-    # Verse path: /UnrealEngine.com/Characters/Cosmetics
+    using { /Verse.org/Simulation }
+    using { /Verse.org/Temporary/EpicGamesRestricted/Network }
     @available { MinUploadedAtFNVersion := 4300 }
-    @experimental
     # A slot in a cosmetic loadout. Categories are unique, named, module-level
     # instances compared by identity.
-    cosmetic_category<public><native> := class<epic_internal><final><unique><allocates> {}
+    cosmetic_category<public><native> := class<final><unique><allocates> {
+      # The full description of this category.
+      Description<public>: message
+
+      # The display name of this category.
+      Name<public>: message
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Marks an entity as a cosmetic. A cosmetic_prefab pairs it with the
+    # icon_component and description_component that present the cosmetic.
+    cosmetic_component<public><native> := class<final_super>(component) {}
 
     @available { MinUploadedAtFNVersion := 4300 }
-    @experimental
     # Lives on the base character entity
-    cosmetic_loadout_component<public> := class<epic_internal><final_super>(component) {
+    cosmetic_loadout_component<public><native> := class<epic_internal><final_super>(component) {
       # Applies the authored loadout through the same path a runtime
       # change takes.
       OnAddedToScene<override>(): void = external {}
 
       # Put NewCosmetic in Category, replacing whatever occupied it.
-      SetCosmetic<public><final>(Category: cosmetic_category, NewCosmetic: cosmetic): void = external {}
+      SetCosmetic<public><final><native>(
+        Category: cosmetic_category,
+        NewCosmetic: castable_concrete_subtype(cosmetic)
+      ): void
 
-      var<private> CosmeticLoadout<public>: [cosmetic_category]cosmetic = external {}
+      @editable
+      var<private> CosmeticLoadout<public><native>: [cosmetic_category]castable_concrete_subtype(cosmetic) = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      @replicated("")
+      var<private> ReplicatedPrefabInstances<epic_internal><native>: []cosmetic_prefab = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # The entity prefab for a cosmetic. Its icon_component and
+    # description_component provide the cosmetic's icon, name and descriptions.
+    cosmetic_prefab<public><native> := class<concrete>(entity) {
+      @field("Components")
+      # Marks the entity as a cosmetic.
+      CosmeticComponent<public><native>: cosmetic_component = external {}
+
+      @field("Components")
+      # Provides the name and descriptions of this cosmetic.
+      DescriptionComponent<public><native>: description_component = external {}
+
+      @field("Components")
+      # Provides the icon representing this cosmetic.
+      IconComponent<public><native>: icon_component = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # A style a cosmetic can be presented in, such as Fortnite or LEGO. Styles
+    # are unique, named, module-level instances compared by identity.
+    cosmetic_style<public><native> := class<epic_internal><final><unique><allocates> {
+      # The full description of this style.
+      Description<public>: message
+
+      # The display name of this style.
+      Name<public>: message
     }
   }
 }
@@ -2204,39 +981,921 @@ Conversations<public> := module {
   }
 }
 
+# Verse path: /UnrealEngine.com
+# Module import path: /UnrealEngine.com/EntityTestSuite
+EntityTestSuite<public> := module {
+  # Module import path: /UnrealEngine.com/EntityTestSuite/TestPhysicsHook
+  TestPhysicsHook<epic_internal> := module {
+    using { /Verse.org/Assets }
+    using { /Verse.org/Native }
+    using { /Verse.org/SceneGraph }
+    using { /Verse.org/Simulation }
+    using { /Verse.org/SpatialMath }
+    BeginCVD<epic_internal><native>(TestcaseName: string, Timeout: float): logic
+
+    EndCVD<epic_internal><native>(TestcaseName: string, bPassed: logic): void
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    @hide_in_editor
+    @experimental
+    association_noop_cube_bodies_mesh_part<epic_internal> := class<epic_internal>(
+      mesh_part,
+      has_dynamics,
+      has_collision
+    ) {}
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    @hide_in_editor
+    @experimental
+    association_noop_cube_mesh_component<epic_internal> := class<epic_internal><final_super>(mesh_component) {
+      @experimental
+      Bodies<epic_internal>: association_noop_cube_bodies_mesh_part = external {}
+
+      Mesh<override>: mesh = external {}
+
+      @experimental
+      Shapes<epic_internal>: association_noop_cube_shapes_mesh_part = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    @hide_in_editor
+    @experimental
+    association_noop_cube_shapes_mesh_part<epic_internal> := class<epic_internal>(
+      mesh_part,
+      has_dynamics,
+      has_collision
+    ) {}
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    @hide_in_editor
+    @experimental
+    left_cube_mesh_part<epic_internal> := class<epic_internal>(mesh_part, has_collision) {}
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    @hide_in_editor
+    @experimental
+    left_right_cube_mesh_component<epic_internal> := class<epic_internal><final_super>(mesh_component) {
+      @experimental
+      Left<epic_internal>: left_cube_mesh_part = external {}
+
+      Mesh<override>: mesh = external {}
+
+      @experimental
+      Right<epic_internal>: right_cube_mesh_part = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    physics_test<epic_internal><native> := enum<open> {
+      Test_ApplyLinearImpulse
+
+      Test_AssociationNOOP
+
+      Test_CanAffectNavigation
+
+      Test_CanAffectNavigationIsIndependentOfCollidable
+
+      Test_CollisionEventMeshPartFiltering
+
+      Test_CollisionEventNOOP
+
+      Test_CollisionEvents
+
+      Test_CollisionEventsFreeFall
+
+      Test_Collision_Material
+
+      Test_FindOverlapHits_DynamicMeshPart_AfterRemoval
+
+      Test_FindOverlapHits_DynamicMeshPart_Single
+
+      Test_FindOverlapHits_DynamicMeshParts_Multiple
+
+      Test_FindOverlapHits_MeshParts
+
+      Test_FindSweepHits_MeshParts
+
+      Test_Gravity
+
+      Test_LUF
+
+      Test_LateListenerSeesPlacedMoverExit
+
+      Test_MaxAngularVelocity
+
+      Test_MoverSeesOwnSameFrameAddedExit
+
+      Test_OverlapEnteredEventFires
+
+      Test_OverlapExitedEventFires
+
+      Test_OverlapHitPayload
+
+      Test_OverlapListenerIgnoresSameFrameAddedAndMovedMover
+
+      Test_OverlapPerMeshPartScoping
+
+      Test_SameFrameMoveVisibleToOverlapQuery
+
+      Test_SameFrameMoveVisibleToSweepQuery
+
+      Test_SetDynamic
+
+      Test_SetDynamicDoesntDropTransform_Instantiation
+
+      Test_SetDynamicDoesntDropTransform_Teleportation
+
+      Test_SleepType
+
+      Test_SourceMeshPart_SetForMeshPartCollisionEvent
+
+      Test_SourceMeshPart_SetForMeshPartOverlapEvent
+
+      Test_SourceMeshPart_UnsetForComponentQuery
+
+      Test_SourceMeshPart_UnsetForMeshComponentCollisionEvent
+
+      Test_StationaryListenerIgnoresSameFrameAddedAndMovedMover
+
+      Test_StationaryListenerSeesPlacedMoverExit
+
+      Test_TargetMeshPart_CollisionExitIsPerPart
+
+      Test_TargetMeshPart_UnsetForOverlapQuery
+
+      Test_TargetMeshParts_MultipleHits
+
+      Test_UE_Collision_Material
+
+      Test_UE_Collision_Material_PublicAPI_Interaction
+    }
+
+    @available { MinUploadedAtFNVersion := 4300 }
+    @experimental
+    physics_test_visualizer_component<epic_internal> := class<epic_internal><final_super>(component) {
+      OnSimulate<override>()<suspends>: void = external {}
+
+      Run<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @editable
+      var AutoRun<public>: logic = external {}
+
+      @editable
+      var OffsetLocation<public>: (/Verse.org/SpatialMath:)vector3 = external {}
+
+      @editable
+      var PIE_Cleanup<public>: logic = external {}
+
+      @editable
+      var TestToRun<epic_internal>: physics_test = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    @hide_in_editor
+    @experimental
+    right_cube_mesh_part<epic_internal> := class<epic_internal>(mesh_part, has_collision) {}
+
+    @available { MinUploadedAtFNVersion := 4300 }
+    @hide_in_editor
+    test_physics_component<epic_internal><native> := class<epic_internal><final_super>(component) {
+      @experimental
+      CollisionEventsTestImpl<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      CountFallenSpheres<epic_internal>(Spheres: []test_physics_sphere_mesh_component): int = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      CountOverlapHits<epic_internal>(Volume: test_physics_cube_mesh_component): int = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      CountOverlapHitsNamingPart<epic_internal>(
+        Volume: test_physics_cube_mesh_component,
+        Part: mesh_part
+      ): int = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      CountOverlapHitsWithNoPart<epic_internal>(Volume: test_physics_cube_mesh_component): int = external {}
+
+      @experimental
+      GatherTest_CollisionEvents_HitsHistoryDebugInfo<epic_internal>(): string = external {}
+
+      @experimental
+      Init_Ground<epic_internal><native_callable>(
+        Sim: entity,
+        ?Translation: (/Verse.org/SpatialMath:)vector3 = external {},
+        ?Scale: (/Verse.org/SpatialMath:)vector3 = external {}
+      ): test_physics_cube_mesh_component = external {}
+
+      @experimental
+      Init_LeftRightCube<epic_internal>(
+        Sim: entity,
+        ?Translation: (/Verse.org/SpatialMath:)vector3 = external {},
+        ?Scale: (/Verse.org/SpatialMath:)vector3 = external {}
+      ): left_right_cube_mesh_component = external {}
+
+      @experimental
+      Init_Sphere<epic_internal><native_callable>(
+        Sim: entity,
+        Translation: (/Verse.org/SpatialMath:)vector3,
+        ?Scale: (/Verse.org/SpatialMath:)vector3 = external {}
+      ): test_physics_sphere_mesh_component = external {}
+
+      @experimental
+      RestitutionTestRecordMaxHeights<epic_internal>(
+        Sphere1: test_physics_sphere_mesh_component,
+        Sphere2: test_physics_sphere_mesh_component
+      )<suspends>: tuple(float, float) = external {}
+
+      @experimental
+      RunTest<epic_internal><native_callable>(
+        TestToRun: physics_test,
+        bDoCleanup: logic,
+        ?Offset: (/Verse.org/SpatialMath:)vector3 = external {}
+      )<suspends>: test_physics_result = external {}
+
+      SetupTestPredicts<epic_internal><native_callable>(Sim: entity): test_physics_predicts_component = external {}
+
+      @experimental
+      SpawnDynamicSpheresUnderVolume<epic_internal>(
+        SphereLefts: []float,
+        VolumeLeft: float,
+        VolumeLeftScale: float
+      ): ?tuple(
+        []test_physics_sphere_mesh_component,
+        test_physics_cube_mesh_component,
+        test_physics_cube_mesh_component
+      ) = external {}
+
+      @experimental
+      SpawnRestitutionTest<epic_internal>(): ?tuple(
+        test_physics_sphere_mesh_component,
+        test_physics_sphere_mesh_component,
+        test_physics_cube_mesh_component
+      ) = external {}
+
+      @experimental
+      Test_ApplyLinearImpulse<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_AssociationNOOP<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_CanAffectNavigation<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_CanAffectNavigationIsIndependentOfCollidable<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_CollisionEventMeshPartFiltering<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_CollisionEventNOOP<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_CollisionEvents<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_CollisionEventsFreeFall<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_Collision_Material<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_FindOverlapHits_DynamicMeshPart_AfterRemoval<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_FindOverlapHits_DynamicMeshPart_Single<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_FindOverlapHits_DynamicMeshParts_Multiple<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_FindOverlapHits_MeshParts<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_FindSweepHits_MeshParts<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_Gravity<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_GravityGroupIndex<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      Test_Handles_ComponentHandle<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_Handles_DummyMeshPartHandle<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      Test_Handles_EntityHandle<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_Handles_FromSweepQuery<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      @experimental
+      Test_Handles_MakeEntityHandle<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_Handles_MakeMeshPartHandle<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_Handles_MeshPartHandle<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_LUF<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_LateListenerSeesPlacedMoverExit<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_MaxAngularVelocity<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_MoverSeesOwnSameFrameAddedExit<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_OverlapEnteredEventFires<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_OverlapExitedEventFires<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_OverlapHitPayload<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_OverlapListenerIgnoresSameFrameAddedAndMovedMover<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_OverlapPerMeshPartScoping<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_SameFrameMoveVisibleToOverlapQuery<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_SameFrameMoveVisibleToSweepQuery<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_SetDynamic<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_SetDynamicDoesntDropTransform_Instantiation<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_SetDynamicDoesntDropTransform_Teleportation<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_SleepType<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_SourceMeshPart_SetForMeshPartCollisionEvent<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_SourceMeshPart_SetForMeshPartOverlapEvent<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_SourceMeshPart_UnsetForComponentQuery<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_SourceMeshPart_UnsetForMeshComponentCollisionEvent<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_StationaryListenerIgnoresSameFrameAddedAndMovedMover<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_StationaryListenerSeesPlacedMoverExit<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_TargetMeshPart_CollisionExitIsPerPart<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_TargetMeshPart_UnsetForOverlapQuery<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @available { MinUploadedAtFNVersion := 4300 }
+      @experimental
+      Test_TargetMeshParts_MultipleHits<epic_internal><native_callable>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_UE_Collision_Material<epic_internal>()<suspends>: test_physics_result = external {}
+
+      @experimental
+      Test_UE_Collision_Material_PublicAPI_Interaction<epic_internal>()<suspends>: test_physics_result = external {}
+
+      var LocationOffset<epic_internal>: (/Verse.org/SpatialMath:)vector3 = external {}
+
+      var TestEntities<epic_internal>: []entity = external {}
+
+      var TestEventListeners<epic_internal>: []cancelable = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    @hide_in_editor
+    @experimental
+    test_physics_cube_mesh_component<epic_internal><native> := class<epic_internal><final_super>(mesh_component) {
+      @experimental
+      Body<epic_internal><native>: test_physics_cube_part = external {}
+
+      Mesh<override>: mesh = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    @hide_in_editor
+    @experimental
+    test_physics_cube_part<epic_internal><native> := class<epic_internal>(mesh_part, has_collision) {}
+
+    @hide_in_editor
+    test_physics_predicts_component<epic_internal><native> := class<epic_internal><final_super>(component) {
+      InvokedPredictsFunc<epic_internal><native>(): void
+
+      PredictsEvent<epic_internal><native>: listenable(tuple()) = external {}
+
+      Test_PredictsSetup<epic_internal><native_callable>(): void = external {}
+    }
+
+    test_physics_result<epic_internal><native> := class<epic_internal><final> {
+      var Success<epic_internal><native>: logic
+
+      var What<epic_internal><native>: string = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    @hide_in_editor
+    @experimental
+    test_physics_sphere_mesh_component<epic_internal><native> := class<epic_internal><final_super>(mesh_component) {
+      @experimental
+      Body<epic_internal><native>: test_physics_sphere_part = external {}
+
+      Mesh<override>: mesh = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4100 }
+    @hide_in_editor
+    @experimental
+    test_physics_sphere_part<epic_internal><native> := class<epic_internal>(
+      mesh_part,
+      has_dynamics,
+      has_collision,
+      has_ue_physics_properties
+    ) {}
+  }
+
+  @hide_in_editor
+  derived_entity<epic_internal> := class<concrete>(entity) {}
+
+  @hide_in_editor
+  derived_test_component<epic_internal><native> := class(test_component) {}
+
+  @hide_in_editor
+  derived_test_entity<epic_internal><native> := class<concrete>(test_entity) {}
+
+  @hide_in_editor
+  field_access_test_entity<epic_internal><native> := class<concrete>(entity) {
+    @field_attribute { FieldName := "Components"; Access := "internal" }
+    InternalComponent<public><native>: property_component = external {}
+  }
+
+  @hide_in_editor
+  lambda_test_component<epic_internal><native> := class<final_super>(component) {
+    OnAddedToSceneInternal<native><override>(): void
+
+    OnBeginSimulationInternal<native><override>(): void
+
+    OnEndSimulationInternal<native><override>(): void
+
+    OnInitializedInternal<native><override>(): void
+
+    OnRemovingFromSceneInternal<native><override>(): void
+
+    OnSimulate<override>()<suspends>: void = external {}
+
+    OnUninitializingInternal<native><override>(): void
+  }
+
+  @hide_in_editor
+  lambda_test_component_2<epic_internal><native> := class<final_super>(component) {
+    OnAddedToSceneInternal<native><override>(): void
+
+    OnBeginSimulationInternal<native><override>(): void
+
+    OnEndSimulationInternal<native><override>(): void
+
+    OnInitializedInternal<native><override>(): void
+
+    OnRemovingFromSceneInternal<native><override>(): void
+
+    OnSimulate<override>()<suspends>: void = external {}
+
+    OnUninitializingInternal<native><override>(): void
+  }
+
+  @hide_in_editor
+  overridden_test_entity<epic_internal><native> := class<concrete>(test_entity) {}
+
+  property_component<epic_internal><native> := class<final_super>(component) {
+    @editable
+    Integer<public><native>: int = external {}
+
+    @editable
+    String<public><native>: string = external {}
+  }
+
+  @hide_in_editor
+  second_derived_test_component<epic_internal><native> := class(test_component) {}
+
+  @available { MinUploadedAtFNVersion := 4200 }
+  @experimental
+  @hide_in_editor
+  skeletal_animation_test_event_sink<epic_internal><native> := class<epic_internal><final><concrete> {
+    OnSignal<epic_internal><native>()<transacts>: void
+
+    SubscribeTo<epic_internal><native_callable>(Event: listenable(tuple()))<transacts>: void = external {}
+  }
+
+  @hide_in_editor
+  test_base_replicated_component<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component_2<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component_asset_anim<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component_creationorder_embedded<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component_creationorder_first<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component_creationorder_second<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component_creationorder_third<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component_dependency_auto<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component_dependency_init<epic_internal><native> := class<final_super>(component) {
+    @replicated("")
+    var AutoComponent<epic_internal><native>: ?component = external {}
+  }
+
+  @hide_in_editor
+  test_component_netgroup_condition<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component_never_replicate_condition<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_component_replication_settings<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_contentscope_events_component<epic_internal><native> := class<final_super>(component) {
+    KeyframeReachedEvent<public><native>: listenable(tuple()) = external {}
+
+    OnBeginSimulation<override>(): void = external {}
+  }
+
+  @hide_in_editor
+  test_contentscope_execution_component<epic_internal><native> := class<final_super>(component) {
+    OnBeginSimulation<override>(): void = external {}
+  }
+
+  @hide_in_editor
+  test_different_material_component<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_dynamic_component<epic_internal><native> := class<final_super>(test_base_replicated_component) {}
+
+  @hide_in_editor
+  test_entity<epic_internal><native> := class<concrete>(entity) {}
+
+  @hide_in_editor
+  test_entity_creationorder<epic_internal><native> := class<final_super>(entity) {}
+
+  test_entity_suite_component<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_entity_with_variables<epic_internal><native> := class<final_super>(entity) {}
+
+  @hide_in_editor
+  test_grouped_material<epic_internal><native> := class(material) {
+    MaterialPath<override>: string = external {}
+  }
+
+  @hide_in_editor
+  test_grouped_material_component<epic_internal><native> := class<final_super>(component) {
+    OnBeginSimulation<override>(): void = external {}
+  }
+
+  @hide_in_editor
+  test_material<epic_internal><native> := class(material) {
+    MaterialPath<override>: string = external {}
+  }
+
+  @hide_in_editor
+  test_material_component<epic_internal><native> := class<final_super>(component) {
+    OnBeginSimulation<override>(): void = external {}
+  }
+
+  @hide_in_editor
+  test_netculldistance<epic_internal><native> := class<final_super>(component) {
+    OnSimulate<override>()<suspends>: void = external {}
+  }
+
+  @hide_in_editor
+  test_not_replicated_component<epic_internal><native> := class<final_super>(component) {}
+
+  @experimental
+  @hide_in_editor
+  test_player_primitive_data_component<epic_internal><native> := class<epic_internal><final_super>(component) {
+    Invalidate<epic_internal><native_callable>(
+      (local:)Red: float,
+      (local:)Green: float,
+      (local:)Blue: float
+    ): void = external {}
+
+    OnComputePlayerPrimitiveData<epic_internal>(Context: player_primitive_data_context): void = external {}
+
+    OnComputed<epic_internal><native>(): void
+
+    SubscribeToComputeEvent<epic_internal><native_callable>(): void = external {}
+  }
+
+  @experimental
+  @hide_in_editor
+  test_player_primitive_data_mesh_component<epic_internal><native> := class<epic_internal><final>(mesh_component) {
+    Mesh<override>: mesh = external {}
+  }
+
+  @experimental
+  @hide_in_editor
+  @predicts_compatible
+  test_player_primitive_data_payload<epic_internal><native> := class<epic_internal><final><concrete>(
+    player_primitive_data_payload
+  ) {
+    (/UnrealEngine.com/EntityTestSuite/test_player_primitive_data_payload:)Blue<epic_internal><native>: float = external {}
+
+    (/UnrealEngine.com/EntityTestSuite/test_player_primitive_data_payload:)Green<epic_internal><native>: float = external {}
+
+    (/UnrealEngine.com/EntityTestSuite/test_player_primitive_data_payload:)Red<epic_internal><native>: float = external {}
+  }
+
+  @hide_in_editor
+  test_prefab_component<epic_internal><native> := class<final_super>(component) {
+    @editable
+    TestInt<public><native>: int = external {}
+  }
+
+  @hide_in_editor
+  test_prefab_entity<epic_internal><native> := class<final_super>(entity) {
+    @editable
+    TestInt<public><native>: int = external {}
+  }
+
+  @hide_in_editor
+  test_preload_bad_mesh_component<epic_internal> := class<final_super>(mesh_component) {
+    Mesh<override>: mesh = external {}
+  }
+
+  @hide_in_editor
+  test_preload_component<epic_internal><native> := class<final_super>(component) {
+    BadInitialize<epic_internal><native_callable>(): void = external {}
+
+    ClientInitialize<epic_internal><native_callable>(): void = external {}
+
+    Initialize<epic_internal><native_callable>(): void = external {}
+
+    ManualInitialize<epic_internal><native_callable>(Child1: entity, Child2: entity): void = external {}
+
+    PreloadChild1<epic_internal><native_callable>()<suspends>: logic = external {}
+
+    PreloadChild2<epic_internal><native_callable>()<suspends>: logic = external {}
+
+    PreloadEntity<epic_internal><native_callable>()<suspends>: logic = external {}
+  }
+
+  @hide_in_editor
+  test_preload_cube_mesh_component1<epic_internal> := class<final_super>(mesh_component) {
+    Mesh<override>: mesh = external {}
+  }
+
+  @hide_in_editor
+  test_preload_cube_mesh_component2<epic_internal> := class<final_super>(mesh_component) {
+    Mesh<override>: mesh = external {}
+  }
+
+  @hide_in_editor
+  test_preload_material_component<epic_internal> := class<final_super>(component) {}
+
+  using { /Verse.org/Assets }
+  using { /Verse.org/Native }
+  using { /Verse.org/SceneGraph }
+  using { /Verse.org/Simulation }
+  using { /Verse.org/Temporary/EpicGamesRestricted/Network }
+  @hide_in_editor
+  test_preload_sphere_mesh_component<epic_internal> := class<final_super>(mesh_component) {
+    Mesh<override>: mesh = external {}
+  }
+
+  @hide_in_editor
+  test_preserve_color_alpha_material<epic_internal><native> := class(material) {
+    MaterialPath<override>: string = external {}
+
+    OnRep_GeneratedColor__PreserveColorAlpha<epic_internal>()<transacts>: void = external {}
+
+    OnRep_StorageColor__PreserveColorAlpha<epic_internal>()<transacts>: void = external {}
+  }
+
+  @hide_in_editor
+  test_reentrant_creator<epic_internal><native> := class<final_super>(component) {
+    @replicated("")
+    var DelayedRef<epic_internal><native>: ?entity = external {}
+  }
+
+  @hide_in_editor
+  test_reentrant_entity<epic_internal><native> := class<concrete>(entity) {}
+
+  @hide_in_editor
+  test_reentrant_follower<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_replication_component<epic_internal><native> := class<final_super>(component) {
+    @replicated("")
+    var<private> TestReplicatedSubObject<epic_internal><native>: ?test_replication_object = external {}
+  }
+
+  @hide_in_editor
+  test_replication_object<epic_internal><native> := class {}
+
+  test_rootobject<epic_internal><native> := class {}
+
+  test_rootobject_component<epic_internal><native> := class<final_super>(component) {
+    @editable {}
+    @display_name("StableRootObject")
+    @replicated("")
+    var<public> TestRootObject<epic_internal><native>: ?test_rootobject = external {}
+  }
+
+  @hide_in_editor
+  test_rootobject_holder_component<epic_internal><native> := class<final_super>(component) {
+    @replicated("")
+    var HeldRootObject<epic_internal><native>: ?test_rootobject = external {}
+  }
+
+  @hide_in_editor
+  test_scene_counter_component<epic_internal><native> := class<final_super>(component) {}
+
+  @hide_in_editor
+  test_sim_entity<epic_internal><native> := class<concrete><unique><transacts>(simulation_entity) {}
+
+  @available { MinUploadedAtFNVersion := 4200 }
+  @experimental
+  @hide_in_editor
+  test_skeletal_animation<epic_internal><native> := class<epic_internal><concrete>(skeletal_animation) {
+    AutoPlay<override>: logic = external {}
+
+    EndTime<final><override><native>: float = external {}
+
+    GetDuration<override>()<decides><reads>: float = external {}
+
+    GetIsLooping<override>()<reads>: logic = external {}
+
+    InternalAsset<override>: animation_asset = external {}
+
+    @replicated("")
+    IsLooping<epic_internal><native>: logic = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4200 }
+  @experimental
+  @hide_in_editor
+  test_skeletal_animation_looping<epic_internal><native> := class<epic_internal><final><concrete>(
+    test_skeletal_animation
+  ) {
+    IsLooping<override>: logic = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4200 }
+  @experimental
+  @hide_in_editor
+  test_skeletal_mesh_component<epic_internal><native> := class<epic_internal><final>(
+    mesh_component,
+    has_skeletal_animation
+  ) {
+    Mesh<override>: mesh = external {}
+
+    SkeletalAnimation<override>: modifier_stack(skeleton) = external {}
+  }
+
+  @hide_in_editor
+  test_stable_component<epic_internal><native> := class<final_super>(test_base_replicated_component) {}
+
+  @hide_in_editor
+  test_stable_entity<epic_internal><native> := class<concrete><unique><transacts>(entity) {}
+
+  @hide_in_editor
+  test_stable_subobject<epic_internal><native> := class {}
+
+  @hide_in_editor
+  test_subobject_base_component<epic_internal><native> := class<final_super>(component) {
+    AssignSubObject<epic_internal><native>(NewValue: test_subobject_value): void
+
+    @replicated("")
+    var<public> SubObjectInternal<epic_internal><native>: ?test_subobject_value = external {}
+  }
+
+  @hide_in_editor
+  test_subobject_base_component_derived<epic_internal><native> := class<final_super>(test_subobject_base_component) {}
+
+  @hide_in_editor
+  test_subobject_infunction_component<epic_internal><native> := class<final_super>(test_subobject_base_component) {
+    OnBeginSimulation<override>(): void = external {}
+  }
+
+  @hide_in_editor
+  test_subobject_override_component<epic_internal><native> := class<final_super>(test_subobject_base_component) {
+    var SubObjectInternal<override>: ?test_subobject_value = external {}
+  }
+
+  @hide_in_editor
+  test_subobject_runtime_component<epic_internal><native> := class<final_super>(test_subobject_base_component) {
+    OnBeginSimulation<override>(): void = external {}
+  }
+
+  @hide_in_editor
+  test_subobject_value<epic_internal><native> := class {}
+
+  @hide_in_editor
+  test_subobject_value_derived<epic_internal><native> := class<final_super>(test_subobject_value) {}
+
+  @hide_in_editor
+  test_subobject_with_subobject<epic_internal><native> := class {}
+
+  @hide_in_editor
+  test_task_entity<epic_internal><native> := class<concrete><unique><transacts>(entity) {}
+
+  @hide_in_editor
+  @transient
+  transient_test_type<epic_internal><native> := class {
+    var TestValue<public>: int = external {}
+  }
+
+  @hide_in_editor
+  unset_property_component<epic_internal><native> := class<final_super>(component) {
+    @editable
+    RequiredInt<public><native>: int
+  }
+}
+
 HealthPipeline<public> := module {
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A health adjustment delivered as damage; cast to distinguish in OnReceive.
   damage_event<public><native> := class(health_adjustment_event) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Categorizes an adjustment or result entry as damage.
   damage_tag<public><native> := class(health_adjustment_tag) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A health adjustment delivered as healing; cast to distinguish in OnReceive.
   healing_event<public><native> := class(health_adjustment_event) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Categorizes an adjustment or result entry as healing.
   healing_tag<public><native> := class(health_adjustment_tag) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A context object passed through the adjustment pipeline in the scene_event
-  #  to provide the instigator and contributing entities.
+  #  to provide the instigator and participating entities.
   health_adjustment_context<public><native> := class<concrete> {
-    var Contributors<public><native>: []entity = external {}
-
     var Instigator<public><native>: ?entity = external {}
+
+    var Participants<public><native>: []entity = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # The health delta to apply plus categories describing the adjustment.
   health_adjustment_entry<public><native> := class<final><concrete><reads> {
     Categories<public><native>: []tag = external {}
@@ -2245,12 +1904,11 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Adjustments are scene events: senders build them and deliver
   # with entity.SendUp;
   #  receivers (health_component) process them in OnReceive.
   #  Modifiers is the event LAYER stack, supplied by the sender (gather from
-  #  contributors however your game sees fit) before the event is sent.
+  #  participants however your game sees fit) before the event is sent.
   health_adjustment_event<public><native> := class<epic_internal><abstract>(scene_event) {
     Context<public><native>: health_adjustment_context = external {}
 
@@ -2262,7 +1920,6 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Modifiers evaluate individual adjustment entries: real entry in, modified
   # entry out
   #  (health_adjustment_entry is <reads>-constructible, so a <reads> body can
@@ -2288,7 +1945,6 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # An ordered stack of health adjustment modifiers.
   #  Itself a modifier, so stacks nest; the Pre/PostEvaluate broadcasts forward
   #  evaluation state down the chain.
@@ -2305,7 +1961,6 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # The outcome of a processed health adjustment event.
   health_adjustment_result<public><native> := class<final><concrete> {
     var Excess<public><native>: []health_adjustment_entry = external {}
@@ -2314,7 +1969,6 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A slice of an adjustment as applied to one pool.
   #  Categories carries the entry's direction - damage_tag when the pool was
   #  damaged, healing_tag when it was healed - alongside the adjustment's tags.
@@ -2332,12 +1986,10 @@ HealthPipeline<public> := module {
   using { /Verse.org/Simulation/Tags }
   # Verse path: /UnrealEngine.com/HealthPipeline
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Base tag type categorizing health adjustments.
   health_adjustment_tag<public><native> := class<epic_internal>(tag) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # The default health component: processes damage and healing scene events
   # against an ordered array of health pools.
   #
@@ -2353,7 +2005,7 @@ HealthPipeline<public> := module {
   #     DealtResult := Event.Result
   #
   #   The event's Modifiers stack is supplied by the sender - gather modifiers
-  #   from contributors however your game sees fit before sending.
+  #   from participants however your game sees fit before sending.
   #
   #   OnReceive consumes the first damage_event/healing_event that reaches this
   #   component: pools are adjusted, the event's Result is set, OnDamaged or
@@ -2460,15 +2112,9 @@ HealthPipeline<public> := module {
 
     # Component-layer healing modifier stack.
     var HealingModifiers<public>: health_adjustment_modifier_stack = external {}
-
-    @editable {}
-    # The health pools associated w/ this health component; adjustments are
-    #  applied to each pool in this order.
-    var<protected> HealthPools<public><native>: []health_pool_entry = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A pool of health that can be damaged and/or healed.
   #  Pool identifier is the Tag: define one health_pool_tag subclass per
   #  pool type
@@ -2500,7 +2146,6 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Pool identity: define one subclass per pool type and set an instance as the
   # pool's Tag.
   #  Conditional matching and result entries reference pools by it.
@@ -2966,6 +2611,7 @@ Itemization<public> := module {
     Unequip<public><final><native>()<transacts>: result(false, []unequip_item_error)
   }
 
+  @predicts_compatible
   item_definition<epic_internal><native> := class<epic_internal>(asset) {}
 
   @replicatable
@@ -3137,13 +2783,25 @@ LootPools<public> := module {
   # A `lootable_component` that contains loot pools and a selection mechanism
   # that calls into each of them once.
   basic_lootable_component<public> := class(lootable_component) {
-    # Calls `SelectLoot` on each element of `SourceLootPools` and returns an
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Adds `Pool` after this component's existing loot pools.
+    # A pool that is added more than once is queried once for each time it
+    # was added.
+    AddLootPool<public>(Pool: loot_pool)<transacts>: void = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns this component's loot pools, in the order `SelectLoot`
+    # queries them.
+    GetLootPools<public>()<reads>: []loot_pool = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Removes the first occurrence of `Pool` from this component's loot pools.
+    # Fails if `Pool` is not one of this component's loot pools.
+    RemoveLootPool<public>(Pool: loot_pool)<transacts><decides>: void = external {}
+
+    # Calls `SelectLoot` on each pool returned by `GetLootPools` and returns an
     # array combining all of the results.
     SelectLoot<override>(Instigator: ?entity)<transacts><decides>: []entity = external {}
-
-    @editable
-    # The loot pools that are queried for loot on each call to `SelectLoot`.
-    SourceLootPools<public>: []loot_pool
   }
 
   using { /Verse.org/Native }
@@ -3164,7 +2822,7 @@ LootPools<public> := module {
   @available { MinUploadedAtFNVersion := 4310 }
   @experimental
   # Base class of all loot-generating classes.
-  loot_pool<public><native> := class<abstract> {
+  loot_pool<public><native> := class<abstract><unique> {
     # Returns the entities to be granted as loot, as determined by `Context`.
     # Fails if a loot selection cannot be made.
     SelectLoot<public>(Context: loot_context)<transacts><decides>: []entity
@@ -3191,6 +2849,7 @@ LootPools<public> := module {
     GetRollCount<final><override>(Context: loot_context)<transacts>: int = external {}
 
     @editable_number(int) { MinValue := option { 0 } }
+    @tool_tip("The number of independent selections to make.")
     # The number of selections returned by `GetRollCount`.
     Rolls<public>: type { _X: int where 0 <= _X } = external {}
   }
@@ -3205,7 +2864,8 @@ LootPools<public> := module {
     # once per call to SelectLoot.
     # Entries with a weight of `0.0` or less are never selected.
     # An eligible entry with a weight of `Inf` is always selected. If several
-    # entries have a weight of `Inf`, the first one in `Options` is selected.
+    # entries have a weight of `Inf`, the first one returned by `GetOptions`
+    # is selected.
     GetWeight<public>(Context: loot_context)<transacts>: float
   }
 
@@ -3218,6 +2878,7 @@ LootPools<public> := module {
     GetWeight<final><override>(Context: loot_context)<transacts>: float = external {}
 
     @editable_number(float) { MinValue := option { 0.000000 } }
+    @tool_tip("The selection weight of the entry.")
     # The weight returned by `GetWeight`.
     Weight<public>: type { _X: float where 0.000000 <= _X, _X <= Inf } = external {}
   }
@@ -3238,7 +2899,7 @@ LootPools<public> := module {
   # can be selected in a single call to `SelectLoot`.
   # Concrete subclasses define the loot that is returned when the entry
   # is selected.
-  weighted_loot_entry<public> := class<abstract> {
+  weighted_loot_entry<public> := class<abstract><unique> {
     # Instantiates and returns a set of entities when this entry is selected.
     # Override per new entry type.
     # Fails if no loot can be produced.
@@ -3246,6 +2907,7 @@ LootPools<public> := module {
 
     @editable_option(int) { DefaultValue := option { 1 } }
     @editable_number(int) { MinValue := option { 0 } }
+    @tool_tip("The maximum number of times this entry can be selected each time the pool selects loot.\nWhen not set, there is no limit.")
     # The maximum number of times this entry can be selected in a single call to
     # the owning pool's `SelectLoot`.
     # A value of `false` is unlimited. A value of `0` means this entry is
@@ -3259,6 +2921,7 @@ LootPools<public> := module {
     SelectAndDecrementCount<public><final>(Context: loot_context)<transacts><decides>: []entity = external {}
 
     @editable
+    @tool_tip("Determines how likely this entry is to be selected, relative to the other entries in the pool.\n A higher weight makes this entry more likely to be selected.")
     # Calculates how likely this entry is to be selected, relative to the other
     # entries in the pool.
     # A higher weight makes this entry more likely to be selected. Defaults to a
@@ -3272,6 +2935,7 @@ LootPools<public> := module {
   # when selected.
   weighted_loot_entry_item<public> := class<concrete>(weighted_loot_entry) {
     @editable
+    @tool_tip("The type of entity to instantiate when this entry is selected.")
     # The type of `entity` to instantiate when this entry is selected.
     EntityType<public>: castable_concrete_subtype(entity) = external {}
 
@@ -3290,6 +2954,7 @@ LootPools<public> := module {
     GetEntryValue<override>(Context: loot_context)<transacts><decides>: []entity = external {}
 
     @editable
+    @tool_tip("The nested loot pool to select loot from when this entry is selected.")
     # The nested `loot_pool` to select from when this entry is selected.
     # Defaults to an empty `weighted_loot_pool`.
     Pool<public>: loot_pool = external {}
@@ -3297,28 +2962,37 @@ LootPools<public> := module {
 
   @available { MinUploadedAtFNVersion := 4310 }
   @experimental
-  # A `loot_pool` that makes weighted random selections from `Options`.
+  # A `loot_pool` that makes weighted random selections from its entries.
   # Entries with higher weights are selected more often. `RollCalculator`
   # determines how many independent selections are made in a single call
   # to `SelectLoot`.
   weighted_loot_pool<public> := class<concrete>(loot_pool) {
-    @editable
-    # The entries that can be selected, each with its own weight and optional
-    # selection limit.
-    Options<public>: []weighted_loot_entry = external {}
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Adds `Option` after this pool's existing entries.
+    AddOption<public>(Option: weighted_loot_entry)<transacts>: void = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns this pool's entries, in the order `SelectLoot` considers them.
+    GetOptions<public>()<reads>: []weighted_loot_entry = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Removes the first instance of `Option` from this pool's entries.
+    # Fails if `Option` is not one of this pool's entries.
+    RemoveOption<public>(Option: weighted_loot_entry)<transacts><decides>: void = external {}
 
     @editable
-    # Determines how many independent selections are made from `Options` in a
+    @tool_tip("Determines how many independent selections are made from Options each time loot is selected.")
+    # Determines how many independent selections are made from the entries in a
     # single call to `SelectLoot`. Defaults to a fixed count of `1`.
     RollCalculator<public>: loot_roll_calculator = external {}
 
-    # Makes weighted random samples from `Options` and returns the
-    # combined loot.
+    # Makes weighted random samples from the entries returned by `GetOptions`
+    # and returns the combined loot.
     # Stops early if no entry has both a positive weight and selections
     # remaining. A selected entry whose `GetEntryValue` fails adds no loot but
     # still uses up a selection.
     # To change how entries are weighted, use a custom `loot_weight_calculator`.
-    # Fails if `Options` is empty.
+    # Fails if `GetOptions` returns no entries.
     SelectLoot<final><override>(Context: loot_context)<transacts><decides>: []entity = external {}
   }
 }
@@ -3486,6 +3160,7 @@ Marketplace<public> := module {
   using { /Verse.org/Presentation }
   using { /Verse.org/Simulation }
   # Verse path: /UnrealEngine.com/Marketplace
+  @ignore_constructor_access_specifier
   price_dimension<public><native> := class<epic_internal><computes><abstract> {}
 
   # Verse path: /UnrealEngine.com/Marketplace
@@ -3518,11 +3193,13 @@ PCG<public> := module {
 
     pcg_generated_tag<epic_internal><native> := class(pcg_base_tag) {}
 
+    @predicts_compatible
     pcg_graph_asset<epic_internal><native> := class<epic_internal><final><concrete><computes>(
       asset,
       pcg_graphinterface_asset
     ) {}
 
+    @predicts_compatible
     pcg_graphinstance_asset<epic_internal><native> := class<epic_internal><final><concrete><computes>(
       asset,
       pcg_graphinterface_asset
@@ -3543,6 +3220,96 @@ using { /Verse.org/Native }
     Data: quest_progress_data,
     Participant: (/Verse.org:)Progression.quest_participant
   )<decides><reads>: quest_membership_data
+
+  using { /UnrealEngine.com/Marketplace }
+  using { /Verse.org }
+  using { /Verse.org/SceneGraph }
+  using { /Verse.org/Simulation }
+  using { /Verse.org/StateMachine }
+  # Module import path: /UnrealEngine.com/Progression/Levels
+  Levels<epic_internal> := module {
+    @experimental
+    basic_level<epic_internal><native> := class<abstract> {
+      AddParticipant<epic_internal>(QuestParticipant: (/Verse.org:)Progression.quest_participant): void = external {}
+
+      GetClassPath<epic_internal><final><native>()<reads>: string
+
+      HandleXPSourceFired<epic_internal>(Source: xp_source, Context: gameplay_conditional_context): void = external {}
+
+      Level<epic_internal><native>: (/Verse.org:)Progression.progression_level
+
+      LevelGates<epic_internal>: [int][]basic_level_requirement = external {}
+
+      LevelRewards<epic_internal>: [int][]quest_reward = external {}
+
+      NotifyGatesChanged<epic_internal>(): void = external {}
+
+      OnActivate<epic_internal>(ContextAnchor: entity): void = external {}
+
+      OnDeactivate<epic_internal>(): void = external {}
+
+      RegisterLevel<epic_internal><native>(Owner: entity): void
+
+      RemoveParticipant<epic_internal>(QuestParticipant: (/Verse.org:)Progression.quest_participant): void = external {}
+
+      RepeatingLevelRewards<epic_internal>: []quest_reward = external {}
+
+      ReportDroppedExcessXP<epic_internal><native>(Amount: int): void
+
+      RestoreProgress<epic_internal>(
+        Data: basic_level_progress_data,
+        Policy: (/Verse.org:)Progression.progression_level_sanitize_policy
+      ): logic = external {}
+
+      SnapshotProgress<epic_internal>()<reads>: basic_level_progress_data = external {}
+
+      SyncReplicationObservers<epic_internal><native>(Participants: [](/Verse.org:)Progression.quest_participant): void
+
+      UnregisterLevel<epic_internal><native>(): void
+
+      XPSources<epic_internal><native>: []xp_source = external {}
+    }
+
+    @experimental
+    basic_level_progress_data<epic_internal> := class<final><persistable><computes> {
+      ExcessXP<epic_internal>: int = external {}
+
+      FractionalLevel<epic_internal>: float = external {}
+
+      HighestLevelRewarded<epic_internal>: int = external {}
+
+      LevelClassPath<epic_internal>: string = external {}
+
+      LifetimeXP<epic_internal>: int = external {}
+
+      XP<epic_internal>: int = external {}
+    }
+
+    @experimental
+    basic_level_requirement<epic_internal><native> := class<abstract> {
+      Evaluate<epic_internal>()<decides><reads>: void
+
+      GetReason<epic_internal>()<reads>: message
+    }
+
+    using { /Verse.org }
+    using { /Verse.org/SceneGraph }
+    @experimental
+    xp_source<epic_internal><native> := class {
+      Condition<epic_internal><native>: concrete_subtype(gameplay_conditional)
+
+      XP<epic_internal><native>: int = external {}
+    }
+
+    @experimental
+    xp_source_listener<epic_internal><native> := class {
+      OnConditionalExecuted<epic_internal>(Context: gameplay_conditional_context): void = external {}
+
+      Owner<epic_internal>: basic_level
+
+      Source<epic_internal>: xp_source
+    }
+  }
 
   MakeClaimRewardErrorResultFrom<epic_internal><native_callable>(
     Error: claim_reward_error
@@ -3709,11 +3476,6 @@ using { /Verse.org/Native }
 
   claim_reward_error<epic_internal><native> := class<epic_internal><abstract><castable> {}
 
-  using { /UnrealEngine.com/Marketplace }
-  using { /Verse.org }
-  using { /Verse.org/SceneGraph }
-  using { /Verse.org/Simulation }
-  using { /Verse.org/StateMachine }
   # An objective composed of sub-objectives, complete when at least
   # RequiredCount of them are; RequiredCount 0, the default, means all of them.
   # Completion is derived from the sub-objectives on every read, so subscribe to
@@ -4016,6 +3778,11 @@ using { /Verse.org/Native }
     var<protected> Rewards<public><native>: []quest_reward = external {}
   }
 
+  @experimental
+  has_xp_amount<epic_internal> := interface {
+    GetXPAmount<epic_internal>()<reads>: int
+  }
+
   locker_entitlement<epic_internal><native> := class(ecosystem_entitlement) {
     Consumable<final><override>: logic = external {}
 
@@ -4119,6 +3886,54 @@ using { /Verse.org/Native }
     Progress<epic_internal><native>: float = external {}
 
     RequiredCount<epic_internal><native>: float = external {}
+  }
+
+  @experimental
+  progression_level_changed_verb_conditional<epic_internal> := class<concrete>(gameplay_conditional_verbs) {
+    ConditionType<epic_internal>: progression_level_condition_type = external {}
+
+    OnVerbMessageReceivedWithDelta<override>(Author: entity, SceneEvent: scene_event, Delta: float): void = external {}
+
+    TargetLevel<epic_internal>: int = external {}
+
+    VerbFilterTypes<override>: []subtype(verb_filter) = external {}
+  }
+
+  @experimental
+  progression_level_changed_verb_filter<epic_internal> := class(verb_filter) {
+    Evaluate<override>(SceneEvent: scene_event)<decides>: void = external {}
+
+    GetDelta<override>(SceneEvent: scene_event): float = external {}
+
+    Level<epic_internal>: ?(/Verse.org:)Progression.progression_level = external {}
+  }
+
+  @experimental
+  progression_level_condition_type<epic_internal> := enum {
+    AnyChange
+
+    ExactLevel
+
+    ReachedTarget
+  }
+
+  @experimental
+  progression_level_quest_objective<epic_internal> := class(conditional_objective) {
+    AddContributor<override>(Agent: agent)<transacts>: void = external {}
+
+    Level<epic_internal>: ?(/Verse.org:)Progression.progression_level = external {}
+
+    OnActivate<override>()<transacts>: void = external {}
+
+    OnDeactivate<override>()<transacts>: void = external {}
+
+    OnLevelChangedVerb<epic_internal>(Author: entity, SceneEvent: scene_event, Delta: float): void = external {}
+
+    RemoveContributor<override>(Agent: agent)<transacts>: void = external {}
+
+    TargetLevel<epic_internal>: int = external {}
+
+    var RegisteredVerbHandles<epic_internal>: []verb_listener_handle = external {}
   }
 
   using { /Verse.org/Assets }
@@ -4355,6 +4170,8 @@ using { /Verse.org/Native }
 
     var CompletionStates<epic_internal><native>: []state
 
+    var States<epic_internal><native>: []objective_machine_state = external {}
+
     var<private> CurrentState<epic_internal><native>: ?objective_machine_state = external {}
   }
 
@@ -4415,6 +4232,10 @@ using { /Verse.org/Native }
     TimeRemainingMs<epic_internal><native>: int = external {}
   }
 
+  verb_conditional_context<epic_internal> := class(gameplay_conditional_context) {
+    Event<epic_internal>: scene_event
+  }
+
   verb_filter<public><native> := class<epic_internal><abstract> {
     Evaluate<epic_internal><native_callable>(SceneEvent: scene_event)<decides>: void
 
@@ -4430,7 +4251,7 @@ using { /Verse.org/Native }
 
     RemoveParticipant<epic_internal><native>(Entity: entity)<transacts>: void
 
-    Unregister<epic_internal><native>(): void
+    Unregister<epic_internal><native>()<transacts>: void
   }
 
   verb_router_component<public><native> := class<epic_internal><final_super>(component) {
@@ -4439,6 +4260,15 @@ using { /Verse.org/Native }
 
   xp_entitlement<epic_internal><native> := class(ecosystem_entitlement) {
     Consumable<final><override>: logic = external {}
+  }
+
+  @experimental
+  xp_quest_reward<epic_internal><native> := class(quest_reward) {
+    Amount<epic_internal><native>: int = external {}
+
+    Level<epic_internal><native>: ?(/Verse.org:)Progression.progression_level = external {}
+
+    OnGrant<final><override><native>(Memberships: [](/Verse.org:)Progression.quest_membership)<transacts>: void
   }
 }
 
@@ -4640,6 +4470,39 @@ Temporary<public> := module {
       # as a float
       Evaluate<public><native>(Time: float): float
     }
+  }
+
+  # Verse path: /UnrealEngine.com/Temporary
+  # Module import path: /UnrealEngine.com/Temporary/DeprecatedSceneGraphUI
+  DeprecatedSceneGraphUI<epic_internal> := module {
+    using { /UnrealEngine.com/Temporary/UI }
+    using { /Verse.org/Native }
+    using { /Verse.org/SceneGraph }
+    using { /Verse.org/SceneGraph/UICore }
+    using { /Verse.org/Simulation }
+    using { /Verse.org/Temporary/EpicGamesRestricted/Network }
+    @cpp_name("deprecated_umg_widget_entity")
+    @hide_in_editor
+    (/UnrealEngine.com/Temporary/DeprecatedSceneGraphUI:)umg_widget<epic_internal><native> := class(
+      (/UnrealEngine.com/Temporary/DeprecatedSceneGraphUI:)widget
+    ) {
+      @replicated("")
+      Asset<epic_internal><native>: umg_widget_class_asset = external {}
+
+      CreateLocalizableMessage<protected><native>(Message: message)<transacts>: localizable_message_internal
+
+      CreateMessage<protected><native>(LocalizableMessage: localizable_message_internal)<transacts>: message
+
+      GetWidgetField<epic_internal><native>(
+        Widget: castable_subtype((/UnrealEngine.com/Temporary/DeprecatedSceneGraphUI:)widget),
+        WidgetName: string
+      )<transacts>: entity
+
+      OnPropertyChanged<protected><native>(PropertyName: string)<transacts>: void
+    }
+
+    @cpp_name("deprecated_widget_entity")
+    (/UnrealEngine.com/Temporary/DeprecatedSceneGraphUI:)widget<epic_internal><native> := class(widget_base) {}
   }
 
   # Module import path: /UnrealEngine.com/Temporary/Diagnostics
@@ -4896,6 +4759,7 @@ Temporary<public> := module {
       SingleFrame
     }
 
+    @predicts_compatible
     # log class to send messages to the default log
     log<public><native> := class {
       # Channel class name will be added as a prefix used when printing the
@@ -4962,6 +4826,7 @@ Temporary<public> := module {
   # should precede `Right`
   SortBy<public><native>((Array: []t, Less: type { _(: t, : t)<computes><decides>: void }) where t: type)<computes>: []t
 
+  # Verse path: /UnrealEngine.com/Temporary
   # Module import path: /UnrealEngine.com/Temporary/SpatialMath
   (/UnrealEngine.com/Temporary:)SpatialMath<public> := module {
     # Makes a `rotation` by applying `AngleRadians` of left-handed rotation
@@ -5093,6 +4958,32 @@ Temporary<public> := module {
     # Succeeds when each component of `V` is within `AbsoluteTolerance`
     # of `0.0`.
     (
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    ).(/UnrealEngine.com/Temporary/SpatialMath:)IsAlmostZero<public>(
+      AbsoluteTolerance: float
+    )<computes><decides>: void = external {}
+
+    # Returns `V` if all components are finite.
+    # Fails if any of the components are not finite.
+    (V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2).(/UnrealEngine.com/Temporary/SpatialMath:)IsFinite<public>()<computes><decides>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Returns the length of `V`.
+    (
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    ).(/UnrealEngine.com/Temporary/SpatialMath:)Length<public>()<reads>: float = external {}
+
+    # Returns the squared length of `V`.
+    (
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    ).(/UnrealEngine.com/Temporary/SpatialMath:)LengthSquared<public>()<reads>: float = external {}
+
+    # Makes a unit length `vector2` pointing in the same direction of `V`.
+    # Fails if `V.IsAlmostZero[] or not V.IsFinite[]`.
+    (V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2).(/UnrealEngine.com/Temporary/SpatialMath:)MakeUnitVector<public>()<decides><reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Succeeds when each component of `V` is within `AbsoluteTolerance`
+    # of `0.0`.
+    (
       V: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     ).(/UnrealEngine.com/Temporary/SpatialMath:)IsAlmostZero<public>(
       AbsoluteTolerance: float
@@ -5121,28 +5012,6 @@ Temporary<public> := module {
 
     # Returns the length of `V` as if `V.Z = 0.0`.
     (V: (/UnrealEngine.com/Temporary/SpatialMath:)vector3).LengthXY<public>()<reads>: float = external {}
-
-    # Succeeds when each component of `V` is within `AbsoluteTolerance`
-    # of `0.0`.
-    (V: vector2).(/UnrealEngine.com/Temporary/SpatialMath:)IsAlmostZero<public>(
-      AbsoluteTolerance: float
-    )<computes><decides>: void = external {}
-
-    # Returns `V` if all components are finite.
-    # Fails if any of the components are not finite.
-    (V: vector2).(/UnrealEngine.com/Temporary/SpatialMath:)IsFinite<public>()<computes><decides>: vector2 = external {}
-
-    # Returns the length of `V`.
-    (V: vector2).(/UnrealEngine.com/Temporary/SpatialMath:)Length<public>()<reads>: float = external {}
-
-    # Returns the squared length of `V`.
-    (V: vector2).(/UnrealEngine.com/Temporary/SpatialMath:)LengthSquared<public>()<reads>: float = external {}
-
-    # Makes a unit length `vector2` pointing in the same direction of `V`.
-    # Fails if `V.IsAlmostZero[] or not V.IsFinite[]`.
-    (
-      V: vector2
-    ).(/UnrealEngine.com/Temporary/SpatialMath:)MakeUnitVector<public>()<decides><reads>: vector2 = external {}
 
     @vm_no_effect_token
     # Returns the 'smallest angular distance' between `Rotation1` and
@@ -5174,23 +5043,26 @@ Temporary<public> := module {
 
     # Returns the Euclidean distance between `V1` and `V2`.
     (/UnrealEngine.com/Temporary/SpatialMath:)Distance<public>(
-      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
-      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
     )<reads>: float = external {}
 
     # Returns the Euclidean distance between `V1` and `V2`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)Distance<public>(V1: vector2, V2: vector2)<reads>: float = external {}
-
-    # Returns the squared Euclidean distance between `V1` and `V2`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)DistanceSquared<public>(
+    (/UnrealEngine.com/Temporary/SpatialMath:)Distance<public>(
       V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<reads>: float = external {}
 
     # Returns the squared Euclidean distance between `V1` and `V2`.
     (/UnrealEngine.com/Temporary/SpatialMath:)DistanceSquared<public>(
-      V1: vector2,
-      V2: vector2
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<reads>: float = external {}
+
+    # Returns the squared Euclidean distance between `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)DistanceSquared<public>(
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<reads>: float = external {}
 
     # Returns the squared 2-D Euclidean distance between `V1` and `V2` by
@@ -5209,23 +5081,29 @@ Temporary<public> := module {
 
     # Returns the dot product of `V1` and `V2`.
     (/UnrealEngine.com/Temporary/SpatialMath:)DotProduct<public>(
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<reads>: float = external {}
+
+    # Returns the dot product of `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)DotProduct<public>(
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: int = external {}
+
+    # Returns the dot product of `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)DotProduct<public>(
       V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<reads>: float = external {}
 
-    # Returns the dot product of `V1` and `V2`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)DotProduct<public>(V1: vector2, V2: vector2)<reads>: float = external {}
-
-    # Returns the dot product of `V1` and `V2`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)DotProduct<public>(
-      V1: vector2i,
-      V2: vector2i
-    )<computes>: int = external {}
-
     # Makes a `vector2i` that is component-wise equal to `V1` and `V2`.
     # Fails if any component of `V1` does not equal the corresponding component
     # of `V2`.
-    Equals<public>(V1: vector2i, V2: vector2i)<computes><decides>: vector2i = external {}
+    (/UnrealEngine.com/Temporary/SpatialMath:)Equals<public>(
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes><decides>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     @available { MinUploadedAtFNVersion := 3400 }
     # Util function for converting a `rotation` from
@@ -5301,18 +5179,28 @@ Temporary<public> := module {
     # Succeeds when each component of `V1` and `V2` are within
     # `AbsoluteTolerance` of each other.
     (/UnrealEngine.com/Temporary/SpatialMath:)IsAlmostEqual<public>(
-      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
-      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
       AbsoluteTolerance: float
     )<computes><decides>: void = external {}
 
     # Succeeds when each component of `V1` and `V2` are within
     # `AbsoluteTolerance` of each other.
     (/UnrealEngine.com/Temporary/SpatialMath:)IsAlmostEqual<public>(
-      V1: vector2,
-      V2: vector2,
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       AbsoluteTolerance: float
     )<computes><decides>: void = external {}
+
+    # Used to linearly interpolate/extrapolate between `From` (when
+    # `Parameter = 0.0`) and `To` (when `Parameter = 1.0`). Expects that all
+    # arguments are finite.
+    # Returns `From*(1 - Parameter) + To*Parameter`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)Lerp<public>(
+      From: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      To: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Parameter: float
+    )<reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Used to linearly interpolate/extrapolate between `From` (when
     # `Parameter = 0.0`) and `To` (when `Parameter = 1.0`). Expects that all
@@ -5323,16 +5211,6 @@ Temporary<public> := module {
       To: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       Parameter: float
     )<reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
-
-    # Used to linearly interpolate/extrapolate between `From` (when
-    # `Parameter = 0.0`) and `To` (when `Parameter = 1.0`). Expects that all
-    # arguments are finite.
-    # Returns `From*(1 - Parameter) + To*Parameter`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)Lerp<public>(
-      From: vector2,
-      To: vector2,
-      Parameter: float
-    )<reads>: vector2 = external {}
 
     # Makes a new `rotation` from the component wise subtraction of the Euler
     # angle components in `RotationA` by the Euler angle components in
@@ -5391,13 +5269,21 @@ Temporary<public> := module {
     )<transacts>: (/UnrealEngine.com/Temporary/SpatialMath:)rotation
 
     # Makes a `vector2` with all components `1.0`.
-    Ones2<epic_internal>()<computes>: vector2 = external {}
+    Ones2<epic_internal>()<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector3` with all components `1.0`.
     (/UnrealEngine.com/Temporary/SpatialMath:)Ones<epic_internal>()<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
     # Returns degrees from `Radians`.
     (/UnrealEngine.com/Temporary/SpatialMath:)RadiansToDegrees<public>(Radians: float)<reads>: float = external {}
+
+    # Makes a `vector2` by inverting the `SurfaceNormal` component
+    # of `Direction`.
+    # Fails if `not SurfaceNormal.MakeUnitVector[]`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)ReflectVector<public>(
+      Direction: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      SurfaceNormal: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<decides><reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector3` by inverting the `SurfaceNormal` component
     # of `Direction`.
@@ -5406,14 +5292,6 @@ Temporary<public> := module {
       Direction: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       SurfaceNormal: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<decides><reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
-
-    # Makes a `vector2` by inverting the `SurfaceNormal` component
-    # of `Direction`.
-    # Fails if `not SurfaceNormal.MakeUnitVector[]`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)ReflectVector<public>(
-      Direction: vector2,
-      SurfaceNormal: vector2
-    )<decides><reads>: vector2 = external {}
 
     # Used to perform spherical linear interpolation between `From` (when
     # `Parameter = 0.0`) and `To` (when `Parameter = 1.0`). Expects
@@ -5444,20 +5322,28 @@ Temporary<public> := module {
 
     # Makes a `string` representation of `V`.
     (/UnrealEngine.com/Temporary/SpatialMath:)ToString<public>(
-      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
     )<reads>: string = external {}
 
     # Makes a `string` representation of `V`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)ToString<public>(V: vector2)<reads>: string = external {}
+    (/UnrealEngine.com/Temporary/SpatialMath:)ToString<public>(
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: string = external {}
 
     # Makes a `string` representation of `V`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)ToString<public>(V: vector2i)<computes>: string = external {}
+    (/UnrealEngine.com/Temporary/SpatialMath:)ToString<public>(
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
+    )<reads>: string = external {}
 
     # Makes a `vector2` by converting the components of `V` to `float`s.
-    ToVector2<public>(V: vector2i)<transacts>: vector2 = external {}
+    (/UnrealEngine.com/Temporary/SpatialMath:)ToVector2<public>(
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<transacts>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector2i` by component-wise truncation of `V` to `ints`s.
-    ToVector2i<public>(V: vector2)<decides><reads>: vector2i = external {}
+    (/UnrealEngine.com/Temporary/SpatialMath:)ToVector2i<public>(
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<decides><reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     # Makes a `vector3` by applying `InTransform` to `InVector`.
     TransformVector<public>(
@@ -5473,13 +5359,13 @@ Temporary<public> := module {
     )<reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
     # Makes a unit `vector2` pointing in the positive X axis.
-    XAxis2<epic_internal>()<computes>: vector2 = external {}
+    XAxis2<epic_internal>()<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a unit `vector3` pointing in the positive X axis (forward)
     XAxis<epic_internal>()<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
     # Makes a unit `vector2` pointing in the positive Y axis.
-    YAxis2<epic_internal>()<computes>: vector2 = external {}
+    YAxis2<epic_internal>()<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a unit `vector3` pointing in the positive Y axis (right)
     YAxis<epic_internal>()<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
@@ -5488,7 +5374,7 @@ Temporary<public> := module {
     ZAxis<epic_internal>()<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
     # Makes a `vector2` with all components `0.0`.
-    Zero2<epic_internal>()<computes>: vector2 = external {}
+    Zero2<epic_internal>()<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector3` with all components `0.0`.
     (/UnrealEngine.com/Temporary/SpatialMath:)Zero<epic_internal>()<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
@@ -5511,29 +5397,29 @@ Temporary<public> := module {
       R: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
+    # Makes a `vector2` by component-wise multiplication of `Left` and `Right`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Right: float
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Makes a `vector2i` by multiplying the components of `Left` by `Right`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i,
+      Right: int
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
+
     # Makes a `vector2` by multiplying the components of `Right` by `Left`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
       Left: float,
-      Right: vector2
-    )<computes>: vector2 = external {}
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector2i` by multiplying the components of `Right` by `Left`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
       Left: int,
-      Right: vector2i
-    )<computes>: vector2i = external {}
-
-    # Makes a `vector2` by component-wise multiplication of `Left` and `Right`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
-      Left: vector2,
-      Right: float
-    )<computes>: vector2 = external {}
-
-    # Makes a `vector2i` by multiplying the components of `Left` by `Right`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
-      Left: vector2i,
-      Right: int
-    )<computes>: vector2i = external {}
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     # Makes a `vector3` by component-wise addition of `L` and `R`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'+'<public>(
@@ -5543,15 +5429,15 @@ Temporary<public> := module {
 
     # Makes a `vector2` by component-wise addition of `Left` and `Right`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'+'<public>(
-      Left: vector2,
-      Right: vector2
-    )<computes>: vector2 = external {}
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector2i` by component-wise addition of `Left` and `Right`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'+'<public>(
-      Left: vector2i,
-      Right: vector2i
-    )<computes>: vector2i = external {}
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i,
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     # Makes a `vector3` by component-wise subtraction of `R` from `L`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'-'<public>(
@@ -5561,15 +5447,15 @@ Temporary<public> := module {
 
     # Makes a `vector2` by component-wise subtraction of `Right` from `Left`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'-'<public>(
-      Left: vector2,
-      Right: vector2
-    )<computes>: vector2 = external {}
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector2i` by component-wise subtraction of `Right` from `Left`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'-'<public>(
-      Left: vector2i,
-      Right: vector2i
-    )<computes>: vector2i = external {}
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i,
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     # Makes a `vector3` by component-wise division of `L` by `R`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'/'<public>(
@@ -5583,29 +5469,34 @@ Temporary<public> := module {
       R: float
     )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
-    # Makes a `vector2` by dividing the components of `Left` by `Right`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)operator'/'<public>(
-      Left: vector2,
-      Right: float
-    )<computes>: vector2 = external {}
-
     # Makes a `vector2` by component-wise division of `Left` by `Right`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'/'<public>(
-      Left: vector2,
-      Right: vector2
-    )<computes>: vector2 = external {}
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Makes a `vector2` by dividing the components of `Left` by `Right`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)operator'/'<public>(
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Right: float
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Makes a `vector2` by inverting the signs of `Operand`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)prefix'-'<public>(
+      Operand: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Makes a `vector2i` by inverting the signs of `Operand`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)prefix'-'<public>(
+      Operand: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     # Makes a `vector3` by inverting the signs of `Operand`.
     (/UnrealEngine.com/Temporary/SpatialMath:)prefix'-'<public>(
       Operand: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
-    # Makes a `vector2` by inverting the signs of `Operand`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)prefix'-'<public>(Operand: vector2)<computes>: vector2 = external {}
-
-    # Makes a `vector2i` by inverting the signs of `Operand`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)prefix'-'<public>(Operand: vector2i)<computes>: vector2i = external {}
-
+    using { /UnrealEngine.com/Temporary/UI }
     using { /Verse.org/Native }
     using { /Verse.org/Simulation }
     using { /Verse.org/SpatialMath }
@@ -5630,24 +5521,11 @@ Temporary<public> := module {
       Translation<public><native>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
     }
 
-    @replicatable
     # 2-dimensional vector with `float` components.
-    vector2<public><native> := struct<concrete><computes><persistable> {
-      @editable
-      X<public><native>: float = external {}
-
-      @editable
-      Y<public><native>: float = external {}
-    }
+    (/UnrealEngine.com/Temporary/SpatialMath:)vector2<public> := (/UnrealEngine.com/Temporary/UI:)vector2
 
     # 2-dimensional vector with `int` components.
-    vector2i<public><native> := struct<concrete><computes><persistable> {
-      @editable
-      X<public><native>: int = external {}
-
-      @editable
-      Y<public><native>: int = external {}
-    }
+    (/UnrealEngine.com/Temporary/SpatialMath:)vector2i<public> := (/UnrealEngine.com/Temporary/UI:)vector2i
 
     @replicatable
     # 3-dimensional vector with `float` components.
@@ -5759,12 +5637,97 @@ Temporary<public> := module {
     }
   }
 
-  # Verse path: /UnrealEngine.com/Temporary
   # Module import path: /UnrealEngine.com/Temporary/UI
-  (/UnrealEngine.com/Temporary:)UI<public> := module {
+  UI<public> := module {
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Succeeds when each component of `V` is within `AbsoluteTolerance`
+    # of `0.0`.
+    (V: (/UnrealEngine.com/Temporary/UI:)vector2).(/UnrealEngine.com/Temporary/UI:)IsAlmostZero<public>(
+      AbsoluteTolerance: float
+    )<computes><decides>: void = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns `V` if all components are finite.
+    # Fails if any of the components are not finite.
+    (V: (/UnrealEngine.com/Temporary/UI:)vector2).(/UnrealEngine.com/Temporary/UI:)IsFinite<public>()<computes><decides>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the length of `V`.
+    (
+      V: (/UnrealEngine.com/Temporary/UI:)vector2
+    ).(/UnrealEngine.com/Temporary/UI:)Length<public>()<reads>: float = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the squared length of `V`.
+    (
+      V: (/UnrealEngine.com/Temporary/UI:)vector2
+    ).(/UnrealEngine.com/Temporary/UI:)LengthSquared<public>()<reads>: float = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a unit length `vector2` pointing in the same direction of `V`.
+    # Fails if `V.IsAlmostZero[] or not V.IsFinite[]`.
+    (V: (/UnrealEngine.com/Temporary/UI:)vector2).(/UnrealEngine.com/Temporary/UI:)MakeUnitVector<public>()<decides><reads>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the Euclidean distance between `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/UI:)Distance<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<reads>: float = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the squared Euclidean distance between `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/UI:)DistanceSquared<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<reads>: float = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the dot product of `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/UI:)DotProduct<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<reads>: float = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the dot product of `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/UI:)DotProduct<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2i,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: int = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` that is component-wise equal to `V1` and `V2`.
+    # Fails if any component of `V1` does not equal the corresponding component
+    # of `V2`.
+    (/UnrealEngine.com/Temporary/UI:)Equals<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2i,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes><decides>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+
     # Returns the `player_ui` associated with `Player`.
     # Fails if there is no `player_ui` associated with `Player`.
     GetPlayerUI<public><native>(Player: player)<transacts><decides>: player_ui
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Succeeds when each component of `V1` and `V2` are within
+    # `AbsoluteTolerance` of each other.
+    (/UnrealEngine.com/Temporary/UI:)IsAlmostEqual<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2,
+      AbsoluteTolerance: float
+    )<computes><decides>: void = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Used to linearly interpolate/extrapolate between `From` (when
+    # `Parameter = 0.0`) and `To` (when `Parameter = 1.0`). Expects that all
+    # arguments are finite.
+    # Returns `From*(1 - Parameter) + To*Parameter`.
+    (/UnrealEngine.com/Temporary/UI:)Lerp<public>(
+      From: (/UnrealEngine.com/Temporary/UI:)vector2,
+      To: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Parameter: float
+    )<reads>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     # Make a canvas slot for fixed position widget.
     # If Size is set, then the Offsets is calculated and the SizeToContent is
@@ -5776,11 +5739,44 @@ Temporary<public> := module {
     # The Anchors is set to zero.
     MakeCanvasSlot<public><native>(
       Widget: widget,
-      Position: vector2,
-      ?Size: vector2 = external {},
+      Position: (/UnrealEngine.com/Temporary/UI:)vector2,
+      ?Size: (/UnrealEngine.com/Temporary/UI:)vector2 = external {},
       ?ZOrder: type { _X: int where 0 <= _X, _X <= 2147483647 } = external {},
-      ?Alignment: vector2 = external {}
+      ?Alignment: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
     )<computes>: canvas_slot
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by inverting the `SurfaceNormal` component
+    # of `Direction`.
+    # Fails if `not SurfaceNormal.MakeUnitVector[]`.
+    (/UnrealEngine.com/Temporary/UI:)ReflectVector<public>(
+      Direction: (/UnrealEngine.com/Temporary/UI:)vector2,
+      SurfaceNormal: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<decides><reads>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `string` representation of `V`.
+    (/UnrealEngine.com/Temporary/UI:)ToString<public>(
+      V: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<reads>: string = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `string` representation of `V`.
+    (/UnrealEngine.com/Temporary/UI:)ToString<public>(
+      V: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: string = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by converting the components of `V` to `float`s.
+    (/UnrealEngine.com/Temporary/UI:)ToVector2<public>(
+      V: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<transacts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by component-wise truncation of `V` to `ints`s.
+    (/UnrealEngine.com/Temporary/UI:)ToVector2i<public>(
+      V: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<decides><reads>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     # Module import path: /UnrealEngine.com/Temporary/UI/UIInput
     UIInput<epic_internal> := module {
@@ -5813,11 +5809,11 @@ Temporary<public> := module {
     anchors<public><native> := struct<concrete><computes> {
       # Holds the maximum anchors, (right, bottom). The valid range is between
       # `0.0` and `1.0`.
-      Maximum<public><native>: vector2 = external {}
+      Maximum<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
       # Holds the minimum anchors, (left, top). The valid range is between `0.0`
       # and `1.0`.
-      Minimum<public><native>: vector2 = external {}
+      Minimum<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
     }
 
     # Button is a container of a single child widget slot and fires the OnClick
@@ -5876,7 +5872,7 @@ Temporary<public> := module {
       # Alignment is the pivot/origin point of the widget.
       # Starting in the upper left at (0.0,0.0), ending in the lower right
       # at (1.0,1.0).
-      Alignment<public><native>: vector2 = external {}
+      Alignment<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
       # The border for the margin and how the widget is resized with its parent.
       # Values are defined between 0.0 and 1.0.
@@ -5911,7 +5907,7 @@ Temporary<public> := module {
 
       # The size this widget desired to be displayed in. Used only during
       # initialization of the widget and not modified by SetDesiredSize.
-      DefaultDesiredSize<public><native>: vector2 = external {}
+      DefaultDesiredSize<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
       # The opacity of the widget. Used only during initialization of the widget
       # and not modified by SetOpacity.
@@ -5921,7 +5917,7 @@ Temporary<public> := module {
       GetColor<public><native>(): color
 
       # Gets the size this widget desired to be displayed in.
-      GetDesiredSize<public><native>(): vector2
+      GetDesiredSize<public><native>(): (/UnrealEngine.com/Temporary/UI:)vector2
 
       # Gets the widget's opacity.
       GetOpacity<public><native>(): type { _X: float where 0.000000 <= _X, _X <= 1.000000 }
@@ -5930,7 +5926,7 @@ Temporary<public> := module {
       SetColor<public><native>(InColor: color): void
 
       # Sets the size this widget desired to be displayed in.
-      SetDesiredSize<public><native>(InDesiredSize: vector2): void
+      SetDesiredSize<public><native>(InDesiredSize: (/UnrealEngine.com/Temporary/UI:)vector2): void
 
       # Sets the widgets's opacity.
       SetOpacity<public><native>(InOpacity: type { _X: float where 0.000000 <= _X, _X <= 1.000000 }): void
@@ -5960,11 +5956,9 @@ Temporary<public> := module {
       Stretch
     }
 
-    using { /UnrealEngine.com/Temporary/SpatialMath }
     using { /Verse.org/Assets }
     using { /Verse.org/Colors }
     using { /Verse.org/SceneGraph }
-    using { /Verse.org/Simulation }
     @experimental
     local_hud_component<epic_internal> := class<final_super>(component) {
       @experimental
@@ -6004,7 +5998,7 @@ Temporary<public> := module {
     material_block<public><native> := class(widget) {
       # The size this widget desired to be displayed in. Used only during
       # initialization of the widget and not modified by SetDesiredSize.
-      DefaultDesiredSize<public><native>: vector2 = external {}
+      DefaultDesiredSize<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
       # The image to render. Used only during initialization of the widget and
       # not modified by SetImage.
@@ -6015,7 +6009,7 @@ Temporary<public> := module {
       DefaultTint<public><native>: color = external {}
 
       # Gets the size this widget desired to be displayed in.
-      GetDesiredSize<public><native>(): vector2
+      GetDesiredSize<public><native>(): (/UnrealEngine.com/Temporary/UI:)vector2
 
       # Gets the image to render.
       GetImage<public><native>(): material
@@ -6024,7 +6018,7 @@ Temporary<public> := module {
       GetTint<public><native>(): color
 
       # Sets the size this widget desired to be displayed in.
-      SetDesiredSize<public><native>(InDesiredSize: vector2): void
+      SetDesiredSize<public><native>(InDesiredSize: (/UnrealEngine.com/Temporary/UI:)vector2): void
 
       # Sets the image to render.
       SetImage<public><native>(InImage: material): void
@@ -6032,6 +6026,76 @@ Temporary<public> := module {
       # Sets the tint applied to the image.
       SetTint<public><native>(InColor: color): void
     }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by component-wise multiplication of `Left` and `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Right: float
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by multiplying the components of `Left` by `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
+      Right: int
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by multiplying the components of `Right` by `Left`.
+    (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
+      Left: float,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by multiplying the components of `Right` by `Left`.
+    (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
+      Left: int,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by component-wise addition of `Left` and `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'+'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by component-wise addition of `Left` and `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'+'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by component-wise subtraction of `Right` from `Left`.
+    (/UnrealEngine.com/Temporary/UI:)operator'-'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by component-wise subtraction of `Right` from `Left`.
+    (/UnrealEngine.com/Temporary/UI:)operator'-'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by component-wise division of `Left` by `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'/'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by dividing the components of `Left` by `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'/'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Right: float
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     # Used by`widget` orientation modes.
     orientation<public><native> := enum {
@@ -6105,6 +6169,18 @@ Temporary<public> := module {
       # of lesser values.
       ZOrder<public><native>: type { _X: int where 0 <= _X, _X <= 2147483647 } = external {}
     }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by inverting the signs of `Operand`.
+    (/UnrealEngine.com/Temporary/UI:)prefix'-'<public>(
+      Operand: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by inverting the signs of `Operand`.
+    (/UnrealEngine.com/Temporary/UI:)prefix'-'<public>(
+      Operand: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     # Safe zone box is a container of a single child widget slot that ensures
     # its slot content stays out of unsafe zone across platforms.
@@ -6286,7 +6362,7 @@ Temporary<public> := module {
     texture_block<public><native> := class(widget) {
       # The size this widget desired to be displayed in. Used only during
       # initialization of the widget and not modified by SetDesiredSize.
-      DefaultDesiredSize<public><native>: vector2 = external {}
+      DefaultDesiredSize<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
       # The horizontal tiling option. Used only during initialization of the
       # widget and not modified by SetTiling.
@@ -6305,7 +6381,7 @@ Temporary<public> := module {
       DefaultVerticalTiling<public><native>: image_tiling = external {}
 
       # Gets the size this widget desired to be displayed in.
-      GetDesiredSize<public><native>(): vector2
+      GetDesiredSize<public><native>(): (/UnrealEngine.com/Temporary/UI:)vector2
 
       # Gets the image to render.
       GetImage<public><native>(): texture
@@ -6317,7 +6393,7 @@ Temporary<public> := module {
       GetTint<public><native>(): color
 
       # Sets the size this widget desired to be displayed in.
-      SetDesiredSize<public><native>(InDesiredSize: vector2): void
+      SetDesiredSize<public><native>(InDesiredSize: (/UnrealEngine.com/Temporary/UI:)vector2): void
 
       # Sets the image to render.
       SetImage<public><native>(InImage: texture): void
@@ -6376,8 +6452,31 @@ Temporary<public> := module {
       SignalEvent<epic_internal><native_callable>(EventToSignal: signalable(tuple())): void = external {}
     }
 
+    @predicts_compatible
     # Verse interface to native `umg asset`.
     umg_widget_class_asset<epic_internal><native> := class<final><computes>(client_asset) {}
+
+    using { /Verse.org/Native }
+    using { /Verse.org/Simulation }
+    using { /Verse.org/Temporary/EpicGamesRestricted/Network }
+    @replicatable
+    # 2-dimensional vector with `float` components.
+    (/UnrealEngine.com/Temporary/UI:)vector2<public><native> := struct<concrete><computes><persistable> {
+      @editable
+      X<public><native>: float = external {}
+
+      @editable
+      Y<public><native>: float = external {}
+    }
+
+    # 2-dimensional vector with `int` components.
+    (/UnrealEngine.com/Temporary/UI:)vector2i<public><native> := struct<concrete><computes><persistable> {
+      @editable
+      X<public><native>: int = external {}
+
+      @editable
+      Y<public><native>: int = external {}
+    }
 
     # `widget` vertical alignment mode.
     vertical_alignment<public><native> := enum {
@@ -6473,6 +6572,7 @@ Temporary<public> := module {
       using { /UnrealEngine.com/Temporary/SpatialMath }
       using { /Verse.org/Assets }
       using { /Verse.org/SceneGraph }
+      @predicts_compatible
       data_layer_asset<epic_internal><native> := class<epic_internal><final><concrete><computes>(asset) {}
 
       world_partition_helper<epic_internal><native> := class<concrete> {
@@ -6668,6 +6768,11 @@ Tests<public> := module {
 }
 
 Vehicles<public> := module {
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Empty intermediate base for ground vehicles that 'drive' on wheels (e.g.
+  # car, motorcycle).
+  driving_vehicle_component<epic_internal><native> := class(vehicle_component) {}
+
   @experimental
   # gear change event data
   gear_change_info<epic_internal><native> := struct<epic_internal> {
@@ -6877,6 +6982,18 @@ Vehicles<public> := module {
     MInteger
   }
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  # the component that makes an entity a vehicle
+  vehicle_component<epic_internal><native> := class<final_super>(component) {
+    OnAddedToScene<native><override>(): void
+
+    OnBeginSimulation<native><override>(): void
+
+    OnEndSimulation<native><override>(): void
+
+    OnRemovingFromScene<native><override>(): void
+  }
+
   @experimental
   # Defines each of the vehicle control inputs that the individual module
   # simulations are looking for
@@ -6892,6 +7009,35 @@ Vehicles<public> := module {
   @experimental
   vehicle_sim_base_component<epic_internal><native> := class<epic_internal><final_super>(component) {}
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Empty base class for vehicle suspension components. Derive from this instead
+  # of component directly
+  #  so that code can GetComponent[vehicle_suspension_component] to find any
+  #  suspension component regardless of its concrete type.
+  vehicle_suspension_component<epic_internal><native> := class<final_super>(component) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Empty base class for vehicle wheel components. Derive from this instead of
+  # component directly so
+  #  that code can GetComponent[vehicle_wheel_component] to find any wheel
+  #  component regardless of its concrete type.
+  vehicle_wheel_component<epic_internal><native> := class<final_super><abstract>(component) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  wheel_position<epic_internal><native> := enum {
+    Front
+
+    FrontLeft
+
+    FrontRight
+
+    Rear
+
+    RearLeft
+
+    RearRight
+  }
+
   @experimental
   # wheel contact event
   wheel_touch_change_info<epic_internal><native> := struct<epic_internal> {
@@ -6902,6 +7048,7 @@ Vehicles<public> := module {
 VerseTypeEditor<public> := module {
   using { /Verse.org/Assets }
   # Verse path: /UnrealEngine.com/VerseTypeEditor
+  @predicts_compatible
   verse_type_editor_asset<epic_internal><native> := class(asset) {}
 }
 

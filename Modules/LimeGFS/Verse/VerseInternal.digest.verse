@@ -3,27 +3,35 @@ Copyright Epic Games, Inc. All Rights Reserved.
 #################################################
 Generated Digest of Verse API
 DO NOT modify this manually!
-Generated from build: ++Fortnite+Release-43.10-CL-60458657
+Generated from build: ++Fortnite+Release-44.00-CL-61084164
 #################################################
 #>
 
 AgentGroup<public> := module {
+  @available { MinUploadedAtFNVersion := 4400 }
+  SignalTeamEventInternal<epic_internal><native>(
+    Event: event(agent_group_interface(member_info_interface)),
+    Team: agent_group_interface(member_info_interface)
+  )<transacts>: void
+
   @available { MinUploadedAtFNVersion := 4000 }
   # Base class for all errors returned from agent_group.AddMember.
   add_member_error<public><native> := class<computes> {}
 
   @available { MinUploadedAtFNVersion := 4000 }
-  # An agent group is defined as a set of agents that share a common
-  # ownership.This class stores agents and specific information about each
-  # member via the member_info type provided.
+  # An agent group is defined as a set of agents that share a common ownership.
+  # This class stores agents and specific information about each member via the
+  # member_info type provided.
   agent_group<public><native>(member_info: subtype(member_info_interface)) := class<unique>(
     agent_group_interface(member_info)
   ) {
-    # Attempt to add the given agent to this agent group.This function returns a
-    # result that will either succeed or return an error.
+    # Adds `Agent` to this agent group with `MemberInfo`, and signals
+    # `AddMemberEvent`. If `Agent` is already a member, replaces its member info
+    # with `MemberInfo` and signals `MemberInfoChangeEvent`. Returns `void` if
+    # the add or replacement is successful, or an error if it fails.
     AddMember<public>(Agent: agent, MemberInfo: member_info)<transacts>: result(void, add_member_error) = external {}
 
-    # Signalled whenever an agent successfully joins this agent group.Passes in
+    # Signalled whenever an agent successfully joins this agent group. Passes in
     # the agent that joined along with their member_info.
     AddMemberEvent<final><override><native>: listenable(tuple(agent, member_info)) = external {}
 
@@ -52,16 +60,16 @@ AgentGroup<public> := module {
     GetMemberMap<override><native_callable>()<reads>: [agent]member_info = external {}
 
     # Signalled whenever the MemberInfo class is re-instantiated for a given
-    # agent.Passes in the agent that was updated along with their
+    # agent. Passes in the agent that was updated along with their
     # new member_info.
     MemberInfoChangeEvent<final><override><native>: listenable(tuple(agent, member_info)) = external {}
 
-    # Attempt to remove the given agent from this agent group.This function
+    # Attempt to remove the given agent from this agent group. This function
     # returns a result that will either succeed or return an error.
     RemoveMember<public>(Agent: agent)<transacts>: result(void, remove_member_error) = external {}
 
-    # Signalled whenever an agent successfully leaves this agent group.Passes in
-    # the agent that left along with their member_info.
+    # Signalled whenever an agent successfully leaves this agent group. Passes
+    # in the agent that left along with their member_info.
     RemoveMemberEvent<final><override><native>: listenable(tuple(agent, member_info)) = external {}
 
     RemoveMemberInternal<epic_internal><final><native_callable>(
@@ -78,7 +86,7 @@ AgentGroup<public> := module {
   @available { MinUploadedAtFNVersion := 4000 }
   # Interface that defines a class as providing an agent group.
   agent_group_interface<public><native>(member_info: subtype(member_info_interface)) := interface<unique> {
-    # Signalled whenever an agent successfully joins this agent group.Passes in
+    # Signalled whenever an agent successfully joins this agent group. Passes in
     # the agent that joined along with their member_info.
     AddMemberEvent<public>: listenable(tuple(agent, member_info))
 
@@ -90,19 +98,45 @@ AgentGroup<public> := module {
     ) = external {}
 
     # Get the members of this agent group with their member info
-    GetMemberMap<public>()<reads>: [agent]member_info
+    GetMemberMap<public><native_callable>()<reads>: [agent]member_info
 
     # Signalled whenever the MemberInfo class is re-instantiated for a given
-    # agent.Passes in the agent that was updated along with their
+    # agent. Passes in the agent that was updated along with their
     # new member_info.
     MemberInfoChangeEvent<public>: listenable(tuple(agent, member_info))
 
-    # Signalled whenever an agent successfully leaves this agent group.Passes in
-    # the agent that left along with their member_info.
+    # Signalled whenever an agent successfully leaves this agent group. Passes
+    # in the agent that left along with their member_info.
     RemoveMemberEvent<public>: listenable(tuple(agent, member_info))
   }
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  # An event sent up the scene graph to find the teams that own this entity,
+  # directly or through its ancestors.
+  find_owning_teams_event<epic_internal><native> := class(scene_event) {
+    # Adds `Team` to the event, unless it was already added, so a team that owns
+    # more than one entity in the hierarchy is listed once. Called by each
+    # entity that replies.
+    Add<public>(Team: agent_group_interface(member_info_interface)): void = external {}
+
+    # Owning teams found by the event.
+    var<private> OwningTeams<public><native>: []agent_group_interface(member_info_interface) = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # An event sent up the scene graph to find team collections. Each
+  # `team_collection` that receives the event replies with `Add`.
+  find_team_collection_event<epic_internal> := class(scene_event) {
+    # Adds `TeamCollection` to the event, unless it was already added, so each
+    # collection is listed once. Called by each entity that replies.
+    Add<public>(TeamCollection: team_collection): void = external {}
+
+    # Team collections found by the event.
+    var<private> TeamCollections<public>: []team_collection = external {}
+  }
+
   using { /Verse.org/Native }
+  using { /Verse.org/SceneGraph }
   using { /Verse.org/Simulation }
   # Verse path: /Verse.org/AgentGroup
   @available { MinUploadedAtFNVersion := 4000 }
@@ -110,9 +144,144 @@ AgentGroup<public> := module {
   # agent group
   member_info_interface<public><native> := interface {}
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  # An event sent down the scene graph when an entity's owning team changes.
+  # Receivers should send `find_owning_teams_event` to get their current owning
+  # teams, which may be unchanged. Entities and components are not sent this
+  # event when they are added to the scene, so they should also send
+  # `find_owning_teams_event` then.
+  owning_team_changed_event<epic_internal><native> := class(scene_event) {}
+
   @available { MinUploadedAtFNVersion := 4000 }
   # Base class for all errors returned from agent_group.RemoveMember.
   remove_member_error<public><native> := class<computes> {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # A collection of `agent_group_interface` implementors. Implement this to
+  # define a set of related teams. A team can belong to more than
+  # one collection.
+  team_collection<epic_internal><native> := interface<unique> {
+    # Adds `Team` to this collection. Returns `void` if the add is successful,
+    # or an error if it fails, such as when `Team` is already in
+    # this collection.
+    AddTeam<public>(
+      Team: agent_group_interface(member_info_interface)
+    )<transacts>: result(void, team_collection_add_error)
+
+    # Signalled whenever a team is successfully added to this collection. The
+    # event contains the team that was added.
+    AddTeamEvent<public><final>: listenable(agent_group_interface(member_info_interface)) = external {}
+
+    GetTeamsInternal<epic_internal><final><native_callable>()<reads>: []agent_group_interface(
+      member_info_interface
+    ) = external {}
+
+    # Removes `Team` from this collection. Returns `void` if the remove is
+    # successful, or an error if it fails, such as when `Team` is not in
+    # this collection.
+    RemoveTeam<public>(
+      Team: agent_group_interface(member_info_interface)
+    )<transacts>: result(void, team_collection_remove_error)
+
+    # Signalled whenever a team is successfully removed from this collection.
+    # The event contains the team that was removed.
+    RemoveTeamEvent<public><final>: listenable(agent_group_interface(member_info_interface)) = external {}
+
+    # Signals `AddTeamEvent` with `Team`. Implementers call this after `Team` is
+    # successfully added to this collection. Listeners are signalled when the
+    # calling transaction commits, so an add that is rolled back is
+    # never signalled.
+    SignalAddTeamEvent<protected><final>(
+      Team: agent_group_interface(member_info_interface)
+    )<transacts>: void = external {}
+
+    # Signals `RemoveTeamEvent` with `Team`. Implementers call this after `Team`
+    # is successfully removed from this collection. Listeners are signalled when
+    # the calling transaction commits, so a remove that is rolled back is
+    # never signalled.
+    SignalRemoveTeamEvent<protected><final>(
+      Team: agent_group_interface(member_info_interface)
+    )<transacts>: void = external {}
+
+    SignalableAddTeamEvent<epic_internal><final>: event(agent_group_interface(member_info_interface)) = external {}
+
+    SignalableRemoveTeamEvent<epic_internal><final>: event(agent_group_interface(member_info_interface)) = external {}
+
+    # The related `agent_group_interface` teams.
+    var<protected> Teams<public>: []agent_group_interface(member_info_interface)
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Returned by `team_collection.AddTeam` when a team could not be added to
+  # the collection.
+  team_collection_add_error<epic_internal> := class<computes> {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # A team collection that lives on an entity.
+  team_collection_component<epic_internal><native> := class<final_super>(component, team_collection) {
+    # Adds `Team` to this collection. Override to limit which teams the
+    # collection accepts, such as capping it at two teams.
+    AddTeam<override>(
+      Team: agent_group_interface(member_info_interface)
+    )<transacts>: result(void, team_collection_add_error) = external {}
+
+    # Replies to `find_team_collection_event` by adding this collection. Does
+    # not consume the event, so collections higher in the hierarchy can
+    # also reply.
+    OnReceive<override>(SceneEvent: scene_event): logic = external {}
+
+    # Removes `Team` from this collection.
+    RemoveTeam<override>(
+      Team: agent_group_interface(member_info_interface)
+    )<transacts>: result(void, team_collection_remove_error) = external {}
+
+    var Teams<override>: []agent_group_interface(member_info_interface) = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Returned by `team_collection.RemoveTeam` when a team could not be removed
+  # from the collection.
+  team_collection_remove_error<epic_internal> := class<computes> {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Returned by `team_ownership_component.AddTeam` when the entity could not be
+  # owned by a team.
+  team_ownership_add_error<epic_internal> := class<computes> {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Tracks which teams an entity is owned by. Ownership is intended to be
+  # one-way, the `agent_group_interface` does not know the entities it owns. If
+  # a team needs to reference an entity, store the entity on the team itself.
+  team_ownership_component<epic_internal><native> := class<final_super>(component) {
+    # Adds `Team` to this entity's owners. Returns `void` if the add is
+    # successful, or an error if it fails.
+    AddTeam<public>(
+      Team: agent_group_interface(member_info_interface)
+    )<transacts>: result(void, team_ownership_add_error) = external {}
+
+    OnAddedToSceneInternal<native><override>(): void
+
+    # Replies to `find_owning_teams_event` by adding this component's teams.
+    # Does not consume the event, so components higher in the hierarchy can
+    # also reply.
+    OnReceive<override>(SceneEvent: scene_event): logic = external {}
+
+    OnRemovingFromSceneInternal<native><override>(): void
+
+    # Removes `Team` from this entity's owners. Returns `void` if the remove is
+    # successful, or an error if it fails.
+    RemoveTeam<public>(
+      Team: agent_group_interface(member_info_interface)
+    )<transacts>: result(void, team_ownership_remove_error) = external {}
+
+    # The teams this component's entity is owned by.
+    var<protected> Teams<public><native>: []agent_group_interface(member_info_interface) = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Returned by `team_ownership_component.RemoveTeam` when the entity's owning
+  # team could not be removed.
+  team_ownership_remove_error<epic_internal> := class<computes> {}
 }
 
 # Verse path: /Verse.org
@@ -132,8 +301,10 @@ Assets<public> := module {
 
   animation_asset<epic_internal><native> := interface<epic_internal><computes> {}
 
+  @predicts_compatible
   animation_sequence<public><native> := class<epic_internal><final><computes>(asset, animation_asset) {}
 
+  @predicts_compatible
   asset<epic_internal><native> := class<epic_internal><computes> {
     GetAssetType<epic_internal><native>()<transacts><decides>: subtype(asset)
 
@@ -158,16 +329,21 @@ Assets<public> := module {
   @customattribhandler
   asset_proxy_attribute<epic_internal> := class<internal><computes>(attribute) {}
 
+  @predicts_compatible
   camera_rig_asset<epic_internal><native> := class<epic_internal><computes>(asset) {}
 
+  @predicts_compatible
   client_asset<epic_internal><native> := class<epic_internal><abstract><computes>(asset) {}
 
   @available { MinUploadedAtFNVersion := 4100 }
+  @predicts_compatible
   control_rig<epic_internal><native> := class<epic_internal><final>(asset, animation_asset) {}
 
   @available { MinUploadedAtFNVersion := 4100 }
+  @predicts_compatible
   control_rig_blueprint<epic_internal><native> := class<epic_internal><final>(asset, animation_asset) {}
 
+  @predicts_compatible
   font<epic_internal><native> := class<epic_internal><final><computes>(client_asset) {}
 
   # Interface that provides an icon.
@@ -187,17 +363,22 @@ Assets<public> := module {
   input_action<public><native>(t: type) := class<epic_internal><allocates><unique><computes>(asset) {
     (/Verse.org/Assets/input_action:)Assets_input_action_Variance<private>(): tuple(t) = external {}
 
+    @validator_ignore_access_specifiers
     Path<epic_internal><native>: string = external {}
 
     RequiredByCompiler<epic_internal>: ?t = external {}
   }
 
+  @predicts_compatible
   input_mapping<public><native> := class<epic_internal><computes>(asset) {}
 
+  @predicts_compatible
   landscape_mesh<epic_internal><native> := class<epic_internal><final><computes>(mesh) {}
 
+  @predicts_compatible
   level<epic_internal><native> := class<epic_internal><final><computes>(asset) {}
 
+  @predicts_compatible
   material<public><native> := class<epic_internal>(asset, property_changed_interface, material_like) {
     @transient
     MaterialPath<epic_internal><native>: string = external {}
@@ -206,6 +387,8 @@ Assets<public> := module {
 
     SetColorProperty<epic_internal><native>(PropertyName: string, NewColor: color)<transacts>: void
 
+    SetColorPropertyPreservingAlpha<epic_internal><native>(PropertyName: string, NewColor: color)<transacts>: void
+
     SetFloatProperty<epic_internal><native>(PropertyName: string, NewFloat: float)<transacts>: void
 
     SetTextureProperty<epic_internal><native>(PropertyName: string, NewTexture: texture)<transacts>: void
@@ -213,45 +396,80 @@ Assets<public> := module {
 
   material_like<epic_internal><native> := interface<epic_internal><computes> {}
 
+  @predicts_compatible
+  material_with_property_bundle<epic_internal><native> := class(material) {
+    LinkSharedPropertyBundles<epic_internal><native>()<transacts>: void
+  }
+
+  @predicts_compatible
   mesh<public><native> := class<epic_internal><computes>(asset) {}
 
+  @predicts_compatible
   metasound<epic_internal><native> := class<epic_internal><final><computes>(client_asset) {}
 
+  @predicts_compatible
   network_physics_settings_data<epic_internal><native> := class<epic_internal><computes>(asset) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @predicts_compatible
+  # A baked set of static mesh instances rendered and collided as a unit by
+  # a `mesh_component`.
+  packed_mesh<epic_internal><native> := class<epic_internal><final><computes>(mesh) {}
 
   # property_interface that will be generated in the digest from the Editable
   parameterized_property_interface<epic_internal><native> := class<unique>(property_changed_interface) {
     OnPropertyChangedFromVerse<native><override>(PropertyName: string)<transacts>: void
 
+    @experimental
+    # Implementation detail of the generated SetPredicts<PropertyName>
+    # functions; prefer those, which add compile-time name and type checking.
+    SetPredicts<epic_internal><native>(PropertyName: string, NewValue: any)<transacts><predicts>: void
+
     UE5Class<epic_internal><native>: property_interface_UE5_definition
   }
 
+  @predicts_compatible
   particle_data_channel<epic_internal><native> := class<epic_internal><computes>(client_asset) {}
 
+  @predicts_compatible
   particle_system<public><native> := class<epic_internal><final><computes>(client_asset) {}
 
+  @predicts_compatible
   # The UClass generated by the PropertyInterface asset. It represents the
   # property_interface verse class but with UE5 properties.
   property_interface_UE5_definition<epic_internal><native> := class<final><computes>(asset) {}
 
+  replicated_property_bundle<epic_internal><native> := class(property_changed_interface) {
+    OnPropertyChangedFromVerse<native><override>(PropertyName: string)<transacts>: void
+  }
+
+  @predicts_compatible
   skeletal_mesh<epic_internal><native> := class<epic_internal><final><computes>(mesh) {}
 
+  @predicts_compatible
   sound<epic_internal><native> := class<epic_internal><final><computes>(client_asset) {}
 
+  @predicts_compatible
   sound_wave<public><native> := class<epic_internal><final><computes>(client_asset) {}
 
+  @predicts_compatible
   texture<public><native> := class<epic_internal><final><computes>(texture_base, material_like, image_dimensions) {
+    @validator_ignore_access_specifiers
     Height<native><override>: float = external {}
 
+    @validator_ignore_access_specifiers
     Width<native><override>: float = external {}
   }
 
+  @predicts_compatible
   texture_base<epic_internal><native> := class<epic_internal><computes>(asset) {}
 
   @available { MinUploadedAtFNVersion := 4240 }
+  @predicts_compatible
   uaf_shared_variables<epic_internal><native> := class<epic_internal>(asset, animation_asset) {}
 
   @available { MinUploadedAtFNVersion := 4220 }
+  @predicts_compatible
   uaf_system<epic_internal><native> := class<epic_internal><final>(asset, animation_asset) {}
 }
 
@@ -1126,6 +1344,7 @@ Input<public> := module {
 
   using { /Verse.org/Assets }
   using { /Verse.org/Native }
+  using { /Verse.org/SceneGraph }
   using { /Verse.org/Simulation }
   using { /Verse.org/SpatialMath }
   @available { MinUploadedAtFNVersion := 4110 }
@@ -1142,11 +1361,34 @@ Input<public> := module {
   # Access input-related data and settings for a player.
   GetPlayerInput<public><native>(Player: player)<transacts><decides>: player_input
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # Module import path: /Verse.org/Input/InputPriorities
+  # Predefined priority bands for routing input events to Scene Graph
+  # subscribers. A higher priority receives events first and may consume them,
+  # stopping delivery to lower-priority subscribers. The bands are widely spaced
+  # because rationals are dense, so developers can slot custom priorities
+  # between the predefined values.
+  InputPriorities<public> := module {
+    # Primary gameplay interaction. Lowest predefined priority.
+    Game<public>: rational = external {}
+
+    # Overlays that coexist with the world, such as radial menus
+    # and quick-slots.
+    HUD<public>: rational = external {}
+
+    # Full-screen states such as pause, inventory, or shop.
+    Menu<public>: rational = external {}
+
+    # Highest priority, for example confirmation dialogs.
+    Modal<public>: rational = external {}
+  }
+
   @available { MinUploadedAtFNVersion := 4000 }
   # Module import path: /Verse.org/Input/UI
   # The module contains a set of Input Actions that are available in UI mode,
   # given that they're bound to an interactive UI element.
-  UI<public> := module {
+  (/Verse.org/Input:)UI<public> := module {
     @available { MinUploadedAtFNVersion := 4030 }
     Back<public>: input_action(logic) = external {}
 
@@ -1257,15 +1499,19 @@ Input<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4200 }
-  # Diagnostic helper that logs the timestamp and current net mode
-  # to LogVerseInput.
-  VerseInput_TestPredictsPing<epic_internal><native>()<transacts>: void
+  # Diagnostic helper for verifying <predicts> code execution. Logs the
+  # timestamp and the current net mode to LogVerseInput. Call from a <predicts>
+  # Verse function to confirm the same Verse code runs on both server and client
+  # — the log line will appear once with NetMode=DedicatedServer/ListenServer
+  # and once with NetMode=Client (or just NetMode=Standalone in PIE
+  # single-process). Marked <predicts> so it can be invoked from a <predicts>
+  # calling context.
+  VerseInput_TestPredictsPing<epic_internal><native>()<transacts><predicts>: void
 
   # Flags for input devices currently available to the player. Updates at
   # runtime as devices connect or disconnect. `Touch` is a platform capability
-  # and does not change during a session. Note that `Keyboard` and `Mouse`
-  # always carry the same value because the engine groups them as a single
-  # capability today.
+  # and does not change during a session. On desktop, `Keyboard` and `Mouse`
+  # report the platform's capability and are always true.
   available_input_devices<public><native> := struct {
     Gamepad<public><native>: logic = external {}
 
@@ -1289,6 +1535,80 @@ Input<public> := module {
     # screen. Use collision filtering to ignore the player pawn, or advance the
     # start point along Direction past the near clip distance.
     Origin<native>: (/Verse.org/SpatialMath:)vector3
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # An input_event produced by a float-valued input_action, such as an
+  # analog trigger.
+  float_input_event<public><native> := class<epic_internal>(input_event(float)) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # The phase of an input_action's evaluation lifecycle. Each input action
+  # progresses through these phases from BeginDetect to EndDetect. The names
+  # match the events on input_events:
+  #
+  #                         /-----------<-------\
+  #  BeginDetect -> DetectionOngoing -> TriggerActivation -> EndDetect
+  #            /\                         /\                                            /
+  #              \---------------------> CancelActivation ----------------------/
+  input_evaluation_phase<public><native> := enum {
+    # Detection has started - e.g. a required key was just pressed. Always fires
+    # once at the start of every lifecycle, regardless of whether the action
+    # ultimately triggers or is canceled.
+    BeginDetect
+
+    # The input was canceled before it could complete evaluation - e.g. a key
+    # was released before a Press and Hold time threshold was met.
+    CancelActivation
+
+    # Detection is in progress - fires every tick between BeginDetect and either
+    # TriggerActivation or CancelActivation. Useful for input that requires a
+    # hold duration or continuous sampling.
+    DetectionOngoing
+
+    # Detection has finished. Always fires as the terminal phase of a lifecycle,
+    # paired with the original BeginDetect.
+    EndDetect
+
+    # The input met all required conditions and successfully fired. This is the
+    # phase to bind to for most activation logic, such as Jump on press.
+    TriggerActivation
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # A scene event sent through the Scene Graph when an input_action
+  # changes state.
+  #  * Value has the same type as the input_action that produced the event
+  #    (logic, float or vector3). Handle the event by matching against
+  #    logic_input_event, float_input_event or vector_input_event; a generic
+  #    input_event(t) cannot be matched directly.
+  #  * Override a component's OnReceive function to handle these events.
+  #    Returning true consumes the event, which stops it propagating to
+  #    lower-priority subscribers.
+  input_event<public><native>(t: type) := class<epic_internal>(scene_event) {
+    # The action whose state changed.
+    Action<public><native>: input_action(t)
+
+    # Seconds since detection began. Meaningful for DetectionOngoing,
+    # CancelActivation and EndDetect; zero for BeginDetect
+    # and TriggerActivation.
+    ElapsedSeconds<public><native>: float
+
+    (/Verse.org/Input/input_event:)Input_input_event_Variance<private>(): tuple(t, t) = external {}
+
+    # The evaluation phase that fired to produce this event.
+    Phase<public><native>: input_evaluation_phase
+
+    # The player who caused this input event.
+    Player<public><native>: player
+
+    # The value generated by the physical input during this evaluation phase.
+    # Meaningful for BeginDetect, DetectionOngoing, TriggerActivation and
+    # CancelActivation; zero for EndDetect.
+    Value<public><native>: t
   }
 
   @available { MinUploadedAtFNVersion := 4000 }
@@ -1347,6 +1667,14 @@ Input<public> := module {
   @import_as("/Script/VerseInput.UVerseInputEventsBase")
   input_events_base<epic_internal><native> := class<abstract> {}
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  input_mapping_entry<epic_internal><native> := class<epic_internal>(cancelable) {
+    Cancel<override>()<transacts>: void = external {}
+
+    Mapping<epic_internal><native>: input_mapping
+  }
+
   # Represents the player's current preferred input method.
   input_method<public><native> := enum<open> {
     Gamepad
@@ -1355,6 +1683,20 @@ Input<public> := module {
 
     Touch
   }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  input_subscription_entry<epic_internal><native> := class<epic_internal>(cancelable) {
+    Cancel<override>()<transacts>: void = external {}
+
+    Priority<epic_internal><native>: rational
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # An input_event produced by a logic-valued input_action, such as a
+  # button press.
+  logic_input_event<public><native> := class<epic_internal>(input_event(logic)) {}
 
   @available { MinUploadedAtFNVersion := 4000 }
   # The per-player input manager. Get one for a player with 'GetPlayerInput',
@@ -1369,26 +1711,60 @@ Input<public> := module {
     # within it to be processed and execute events.
     AddInputMapping<public><native>(InputMapping: input_mapping): void
 
-    # Returns the input_events object for the given input_action, allowing you
-    # to bind to events for this action.
+    @available { MinUploadedAtFNVersion := 4400 }
+    @experimental
+    # Enables InputMapping and the input_actions within it for evaluation. Each
+    # call is one hold on the mapping; it stays enabled until every hold is
+    # released. Canceling the returned cancelable releases this call's hold
+    # only. RemoveInputMapping does not release these holds.
+    AddMapping<public>(InputMapping: input_mapping)<transacts>: cancelable = external {}
+
+    # Returns the input_events for this action. Subscribe during server setup; a
+    # handler marked <predicts> can also run on clients.
     GetInputEvents<public><native>(ActionToBind: input_action(t) where t: type): input_events(t)
 
     @available { MinUploadedAtFNVersion := 4200 }
-    @deprecated { Message := "Use GetInputEvents." }
+    @deprecated {
+      Message := "Use GetInputEvents {0oE2}{0o80}{0o94} the returned input_events now carries \<predicts\>."
+    }
     GetPredictsInputEvents<epic_internal>(
       ActionToBind: input_action(t) where t: type
     ): predicts_input_events(t) = external {}
 
+    @available { MinUploadedAtFNVersion := 4400 }
+    @experimental
+    MakeFloatInputEvent<epic_internal><native_callable>(
+      Player: player,
+      Action: input_action(float),
+      Value: float,
+      Phase: input_evaluation_phase,
+      ElapsedSeconds: float
+    ): float_input_event = external {}
+
     MakeFloatInputEvents<epic_internal><native_callable>(): input_events(float) = external {}
 
     @available { MinUploadedAtFNVersion := 4200 }
-    @deprecated { Message := "Use GetInputEvents." }
+    @deprecated {
+      Message := "Use GetInputEvents {0oE2}{0o80}{0o94} the returned input_events now carries \<predicts\>."
+    }
     MakeFloatPredictsInputEvents<epic_internal>(): predicts_input_events(float) = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    @experimental
+    MakeLogicInputEvent<epic_internal><native_callable>(
+      Player: player,
+      Action: input_action(logic),
+      Value: logic,
+      Phase: input_evaluation_phase,
+      ElapsedSeconds: float
+    ): logic_input_event = external {}
 
     MakeLogicInputEvents<epic_internal><native_callable>(): input_events(logic) = external {}
 
     @available { MinUploadedAtFNVersion := 4200 }
-    @deprecated { Message := "Use GetInputEvents." }
+    @deprecated {
+      Message := "Use GetInputEvents {0oE2}{0o80}{0o94} the returned input_events now carries \<predicts\>."
+    }
     MakeLogicPredictsInputEvents<epic_internal>(): predicts_input_events(logic) = external {}
 
     @available { MinUploadedAtFNVersion := 4300 }
@@ -1400,10 +1776,22 @@ Input<public> := module {
     ) = external {}
 
     @available { MinUploadedAtFNVersion := 4200 }
-    @deprecated { Message := "Use GetInputEvents." }
+    @deprecated {
+      Message := "Use GetInputEvents {0oE2}{0o80}{0o94} the returned input_events now carries \<predicts\>."
+    }
     MakeVector3PredictsInputEvents<epic_internal>(): predicts_input_events(
       (/Verse.org/SpatialMath:)vector3
     ) = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    @experimental
+    MakeVectorInputEvent<epic_internal><native_callable>(
+      Player: player,
+      Action: input_action((/Verse.org/SpatialMath:)vector3),
+      Value: (/Verse.org/SpatialMath:)vector3,
+      Phase: input_evaluation_phase,
+      ElapsedSeconds: float
+    ): vector_input_event = external {}
 
     # Removes the given input_mapping from the player, which will disable the
     # input_actions within it from being processed and prevent them from
@@ -1417,6 +1805,27 @@ Input<public> := module {
     # signaled on a device with no orientation sensor.
     ScreenOrientationChangeEvent<epic_internal><native>: listenable(screen_orientation) = external {}
 
+    @available { MinUploadedAtFNVersion := 4400 }
+    @experimental
+    # Subscribes E to receive input_event scene events for this player's input
+    # actions. Delivery is in descending Priority order; entries with equal
+    # Priority receive events in subscription order. A component that returns
+    # true from its OnReceive consumes the event and stops delivery to
+    # lower-priority subscribers. See InputPriorities for the predefined
+    # priority bands.
+    # The subscription lasts until it is cancelled. While E is not in the scene
+    # it receives no events; once it is back in the scene it receives them
+    # again, without subscribing again.
+    Subscribe<public>(E: entity, Priority: rational)<transacts>: cancelable = external {}
+
+    @experimental
+    @available { MinUploadedAtFNVersion := 4400 }
+    var MappingEntries<epic_internal><native>: []input_mapping_entry = external {}
+
+    @experimental
+    @available { MinUploadedAtFNVersion := 4400 }
+    var Subscriptions<epic_internal><native>: []input_subscription_entry = external {}
+
     @experimental
     @available { MinUploadedAtFNVersion := 4300 }
     # Whether the player's device may use portrait orientation in addition to
@@ -1425,8 +1834,8 @@ Input<public> := module {
     # platform always stays in `Landscape`.
     var SupportsPortrait<epic_internal><native>: logic = external {}
 
-    # The set of input device capabilities currently available to the player,
-    # updated at runtime as devices connect or disconnect.
+    # The set of input devices currently available to the player, updated at
+    # runtime as devices connect or disconnect.
     var<internal> AvailableInputDevices<public><native>: available_input_devices = external {}
 
     # The player's current preferred input method, updated when the player
@@ -1441,15 +1850,15 @@ Input<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4200 }
-  @deprecated { Message := "Use the input_events returned by GetInputEvents." }
+  @deprecated { Message := "Use the input_events returned by GetInputEvents, which now carries \<predicts\>." }
   predicts_input_events<epic_internal>(t: type) := class {
-    BeginDetectEvent<epic_internal>: listenable(tuple(?player, t)) = external {}
+    BeginDetectEvent<epic_internal><predicts>: listenable(tuple(?player, t)) = external {}
 
-    CancelActivationEvent<epic_internal>: listenable(tuple(?player, t, float)) = external {}
+    CancelActivationEvent<epic_internal><predicts>: listenable(tuple(?player, t, float)) = external {}
 
-    DetectionOngoingEvent<epic_internal>: listenable(tuple(?player, t, float)) = external {}
+    DetectionOngoingEvent<epic_internal><predicts>: listenable(tuple(?player, t, float)) = external {}
 
-    EndDetectEvent<epic_internal>: listenable(tuple(?player, float)) = external {}
+    EndDetectEvent<epic_internal><predicts>: listenable(tuple(?player, float)) = external {}
 
     (/Verse.org/Input/predicts_input_events:)Input_predicts_input_events_Variance<private>(): tuple(
       t,
@@ -1458,7 +1867,7 @@ Input<public> := module {
       t
     ) = external {}
 
-    TriggerActivationEvent<epic_internal>: listenable(tuple(?player, t)) = external {}
+    TriggerActivationEvent<epic_internal><predicts>: listenable(tuple(?player, t)) = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
@@ -1472,6 +1881,12 @@ Input<public> := module {
     # The device is taller than it is wide.
     Portrait
   }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # An input_event produced by a vector3-valued input_action, such as a
+  # movement axis.
+  vector_input_event<public><native> := class<epic_internal>(input_event((/Verse.org/SpatialMath:)vector3)) {}
 }
 
 Leaderboards<public> := module {
@@ -1516,6 +1931,9 @@ Native<public> := module {
   @attribscope_typedefinition
   doc_attribute<epic_internal> := class<internal><computes>(attribute) {}
 
+  @attribscope_class
+  ignore_constructor_access_specifier<epic_internal> := class<computes>(attribute) {}
+
   import_as<epic_internal><constructor>(ImportName: string)<computes>: import_as_attribute = external {}
 
   @attribscope_class
@@ -1540,6 +1958,218 @@ Native<public> := module {
   @attribscope_function
   @attribscope_data
   validate_asset_path_attribute<epic_internal> := class<internal><computes>(attribute) {}
+
+  @attribscope_data
+  @customattribhandler
+  validator_ignore_access_specifiers<epic_internal> := class<computes>(attribute) {}
+}
+
+@available { MinUploadedAtFNVersion := 4400 }
+@experimental
+# Module import path: /Verse.org/Navigation
+Navigation<public> := module {
+  using { /Verse.org/Diagnostics }
+  using { /Verse.org/Native }
+  using { /Verse.org/SceneGraph }
+  using { /Verse.org/Simulation }
+  using { /Verse.org/SpatialMath }
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  @export_metadata { Category := "NavigationRequirements"; Key := "Default"; Value := "" }
+  # Finds a path for `Instigator` from `StartPosition` to `DestinationPosition`,
+  # both world positions in centimeters. Returns the path, or why no path
+  # was found.
+  (Instigator: entity).FindPath<public>(
+    StartPosition: (/Verse.org/SpatialMath:)vector3,
+    DestinationPosition: (/Verse.org/SpatialMath:)vector3
+  )<transacts>: result(navigation_path, navigation_path_error) = external {}
+
+  # Module import path: /Verse.org/Navigation/Tests
+  Tests<epic_internal> := module {
+    @hide_in_editor
+    automationtest_navigation_test_component<epic_internal><native> := class<final_super>(component) {}
+
+    using { /Verse.org/SceneGraph }
+    using { /Verse.org/Simulation }
+    navigation_test_case<epic_internal><native> := enum {
+      AcrossSubSimulations
+
+      AreaCosts
+
+      BothEndpointsOffMesh
+
+      CallingWorldIgnored
+
+      CallsInsideCallback
+
+      CollectedPathReleasesWatch
+
+      DataReplacement
+
+      EngineFailureIsInvalidInstigator
+
+      FailureHasNoPath
+
+      FindPathRepeated
+
+      FindPathRollback
+
+      FirstUseRollback
+
+      GapWithoutLink
+
+      GateSignalsOnce
+
+      HeldStaleEventKeepsWatch
+
+      InstigatorLeaving
+
+      InvokerOnlyGeneration
+
+      MeshResidentEndpoints
+
+      NativeCoordinateConversion
+
+      NavigationRemovalRetiresWatch
+
+      NestedRollback
+
+      NoNavigationData
+
+      OutOfSceneInstigatorFails
+
+      PartialCorridorWatch
+
+      PathSurvivesDestination
+
+      PointLinkExclusion
+
+      ProjectionLimits
+
+      SearchNodeLimit
+
+      SmartLinkExclusion
+
+      StaleEventProxy
+
+      StressManyQueries
+
+      SystemCollected
+
+      SystemRemoval
+
+      SystemUpdatesWhileWatching
+
+      UnbuiltNavigation
+
+      WalkStale
+
+      WorldTeardownRejectsFindPath
+    }
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # The path one `FindPath` call found. Its segments never change; each call
+  # returns a new instance.
+  navigation_path<public> := class<epic_internal> {
+    @experimental
+    @available { MinUploadedAtFNVersion := 4400 }
+    # `true` when the path ends at `DestinationPosition`; `false` when it ends
+    # at the reachable point closest to it.
+    CanReachDestination<public>: logic
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    @experimental
+    # Succeeds if the world along this path changed after the path was found, so
+    # the path may be out of date and a new `FindPath` call may return a
+    # different one. This is when `StaleEvent` fires. Fails if nothing along the
+    # path has changed yet.
+    IsStale<public>()<transacts><decides>: void = external {}
+
+    @experimental
+    @available { MinUploadedAtFNVersion := 4400 }
+    # The path's segments, from `StartPosition` to `DestinationPosition`, or to
+    # the closest reachable point when the path is partial; each starts where
+    # the previous one ends. One segment when both are the same point.
+    Segments<public>: []navigation_path_segment
+
+    @experimental
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Fires once, with no value, when the world along this path changes, for
+    # example when a wall is built across it. An `Await` or `Subscribe` that
+    # starts after it fired receives nothing; use `IsStale`.
+    StaleEvent<public>: listenable(tuple()) = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # There is currently no navigable point at the destination.
+  navigation_path_destination_non_navigable_error<public> := class<epic_internal><computes>(navigation_path_error) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # Why `FindPath` returned no path. Each subclass is one reason.
+  navigation_path_error<public> := class<epic_internal><abstract><computes><castable> {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # `Instigator` is gone or not in the scene.
+  navigation_path_invalid_instigator_error<public> := class<epic_internal><computes>(navigation_path_error) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # One segment of a path, from `Start` to `End`.
+  navigation_path_segment<public> := class<epic_internal><unique><castable> {
+    @experimental
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Where this segment ends.
+    End<public>: navigation_point
+
+    @experimental
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Where this segment starts.
+    Start<public>: navigation_point
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # There is currently no navigable point at the start.
+  navigation_path_start_non_navigable_error<public> := class<epic_internal><computes>(navigation_path_error) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # A place where a path segment starts or ends.
+  navigation_point<public> := class<epic_internal><unique><castable> {
+    @experimental
+    @available { MinUploadedAtFNVersion := 4400 }
+    # The point's world position, in centimeters.
+    Position<public>: (/Verse.org/SpatialMath:)vector3
+  }
+
+  @experimental
+  @export_metadata { Category := "NavigationRequirements"; Key := "Default"; Value := "" }
+  @hide_in_editor
+  # Keeps navigation available around this entity while it is in the scene.
+  # Place it on entities that need navigation around them, whether they navigate
+  # or not.
+  navigation_seed_component<epic_internal><native> := class<final><final_super>(component) {
+    OnAddedToScene<override>(): void = external {}
+
+    OnRemovingFromScene<override>(): void = external {}
+
+    @experimental
+    # How far around this entity navigation is kept available, in centimeters,
+    # from 1000 to 25000. A value outside that range uses the nearest limit, and
+    # reading `Radius` returns that limit.
+    var Radius<epic_internal>: float = external {}
+  }
+
+  @experimental
+  @hide_in_editor
+  # This class adds the navigation system to the world simulation entity.
+  # This class adds the navigation system to the world simulation entity.
+  navigation_system_component<epic_internal><native> := class<final_super>(component) {}
 }
 
 Perception<public> := module {
@@ -1582,8 +2212,6 @@ Perception<public> := module {
   # already tracks the actor.
   actor_hearing_emitter_component<epic_internal><native> := class<final_super>(hearing_emitter_component) {
     GetPassiveHearingData<override>()<transacts>: hearing_data = external {}
-
-    ParticipatesInBroadphase<override>()<transacts>: logic = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4310 }
@@ -1619,10 +2247,10 @@ Perception<public> := module {
     DetectionState<override>: sense_detection_state
 
     # The `hearing_detector_component` that observed this detection.
-    Detector<public>: hearing_detector_component
+    Detector<public>: hearing_detector_handle
 
     # The `hearing_emitter_component` that produced this detection.
-    Emitter<public>: hearing_emitter_component
+    Emitter<public>: component_handle(hearing_emitter_component)
 
     # Snapshot of the hearing_data at event time.
     HearingData<public>: hearing_data
@@ -1634,11 +2262,6 @@ Perception<public> := module {
   hearing_detector_component<public><native> := class<final_super>(component, spatial_sense_detector) {
     # The emitter type this detector pairs with.
     EmitterType<override>: castable_subtype(spatial_sense_emitter) = external {}
-
-    # Returns the current hearing_data for the given emitter as heard by
-    # this detector.
-    # Fails if the detector is not currently detecting the given emitter.
-    GetCurrentHearingData<public>(Emitter: hearing_emitter_component)<transacts><decides>: hearing_data = external {}
 
     OnBeginSimulation<override>(): void = external {}
 
@@ -1667,6 +2290,21 @@ Perception<public> := module {
 
   @available { MinUploadedAtFNVersion := 4310 }
   @experimental
+  # Handle to a `hearing_detector_component`. Use to read the current
+  # `hearing_data` for an emitter during an active detection.
+  hearing_detector_handle<public> := class<epic_internal><final><computes>(
+    component_handle(hearing_detector_component)
+  ) {
+    # Returns the current hearing_data for the given emitter as heard by
+    # this detector.
+    # Fails if the detector is not currently detecting the given emitter.
+    GetCurrentHearingData<public>(
+      Emitter: component_handle(hearing_emitter_component)
+    )<transacts><decides>: hearing_data = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4310 }
+  @experimental
   # Marks an entity as something that can be heard.
   hearing_emitter_component<public><native> := class<final_super>(component, spatial_sense_emitter) {
     # Fires a one-shot hearing_detection_event with DetectionState = Instant to
@@ -1680,13 +2318,11 @@ Perception<public> := module {
     # Returns the entity this emitter attributes perceptions to.
     # Override for dynamic attribution.
     # Defaults to the emitter's own entity.
-    GetRepresentedEntity<public>()<transacts>: entity = external {}
+    GetRepresentedEntity<public>()<transacts>: entity_handle = external {}
 
     OnBeginSimulation<override>(): void = external {}
 
     OnEndSimulation<override>(): void = external {}
-
-    ParticipatesInBroadphase<protected>()<transacts>: logic = external {}
 
     # Whether passive emission is active.
     # When true, this emitter is discoverable by hearing detectors via its
@@ -1720,7 +2356,7 @@ Perception<public> := module {
   # Common fields on every sense detection event.
   sense_detection_event<public> := class(scene_event) {
     # The entity this perception attributes to.
-    DetectedEntity<public>: entity
+    DetectedEntity<public>: entity_handle
 
     # Whether this event begins, ends, or is a single instant detection.
     DetectionState<public>: sense_detection_state
@@ -1760,16 +2396,16 @@ Perception<public> := module {
   # Perception event for Sight.
   sight_detection_event<public> := class(sense_detection_event) {
     # The entity this perception attributes to.
-    DetectedEntity<override>: entity
+    DetectedEntity<override>: entity_handle
 
     # The detection state at event time.
     DetectionState<override>: sense_detection_state
 
     # The `sight_detector_component` that observed this detection.
-    Detector<public>: sight_detector_component
+    Detector<public>: sight_detector_handle
 
     # The `sight_emitter_component` that produced this detection.
-    Emitter<public>: sight_emitter_component
+    Emitter<public>: component_handle(sight_emitter_component)
 
     # Snapshot of the sight_data at event time.
     SightData<public>: sight_data
@@ -1781,11 +2417,6 @@ Perception<public> := module {
   # HalfAngle, Range, and NearClipRadius together define the sight cone, aligned
   # along the entity's Forward axis.
   sight_detector_component<public><native> := class<final_super>(component) {
-    # Returns the current sight_data for the given emitter as seen by
-    # this detector.
-    # Fails if the detector is not currently detecting the given emitter.
-    GetCurrentSightData<public>(Emitter: sight_emitter_component)<transacts><decides>: sight_data = external {}
-
     OnBeginSimulation<override>(): void = external {}
 
     OnEndSimulation<override>(): void = external {}
@@ -1799,7 +2430,7 @@ Perception<public> := module {
     Subscribe<public>(Receiver: entity, Filter: sight_filter)<transacts>: cancelable = external {}
 
     @editable
-    # Cone half-angle in radians. Clamped between `0.0` and `pi/2`.
+    # Cone half-angle in radians. Clamped between `0.0` and `pi`.
     var HalfAngle<public><native>: float
 
     @editable
@@ -1824,13 +2455,26 @@ Perception<public> := module {
 
   @available { MinUploadedAtFNVersion := 4310 }
   @experimental
+  # Handle to a `sight_detector_component`. Use to read the current sight_data
+  # for an emitter during an active detection.
+  sight_detector_handle<public> := class<epic_internal><final><computes>(component_handle(sight_detector_component)) {
+    # Returns the current sight_data for the given emitter as seen by
+    # this detector.
+    # Fails if the detector is not currently detecting the given emitter.
+    GetCurrentSightData<public>(
+      Emitter: component_handle(sight_emitter_component)
+    )<transacts><decides>: sight_data = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4310 }
+  @experimental
   # Marks an entity as something that can be seen.
   sight_emitter_component<public><native> := class<final_super>(component) {
     # Returns the entity this emitter attributes perceptions to.
     # Override for dynamic attribution, e.g. a held weapon attributing to
     # its wielder.
     # Defaults to the entity this emitter is attached to.
-    GetRepresentedEntity<public>()<transacts>: entity = external {}
+    GetRepresentedEntity<public>()<transacts>: entity_handle = external {}
 
     # Returns this emitter's current sight_data, evaluated from the given
     # detector position.
@@ -1920,10 +2564,10 @@ Perception<public> := module {
     DetectionState<override>: sense_detection_state
 
     # The detector that felt the touch.
-    Detector<public>: touch_detector_component
+    Detector<public>: touch_detector_handle
 
     # The emitter that was touched.
-    Emitter<public>: touch_emitter_component
+    Emitter<public>: component_handle(touch_emitter_component)
 
     # Snapshot of the contact for this transition.
     TouchData<public>: touch_data
@@ -1940,11 +2584,6 @@ Perception<public> := module {
     # detector currently has active subscribers, the collision listeners are
     # re-wired immediately to include the new meshes.
     AddMeshComponents<public>(NewMeshes: []mesh_component)<transacts>: void = external {}
-
-    # Return the latest touch_data cached for Emitter. Succeeds while this
-    # detector has an open contact with it, fails otherwise. Refreshed on every
-    # continuing-collide signal.
-    GetCurrentTouchData<public>(Emitter: touch_emitter_component)<transacts><decides>: touch_data = external {}
 
     OnBeginSimulation<override>(): void = external {}
 
@@ -2006,6 +2645,18 @@ Perception<public> := module {
 
   @available { MinUploadedAtFNVersion := 4300 }
   @experimental
+  # Handle to a `touch_detector_component`.
+  touch_detector_handle<public> := class<epic_internal><final><computes>(component_handle(touch_detector_component)) {
+    # Return the latest touch_data cached for Emitter. Succeeds while the
+    # detector has an open contact with it, fails otherwise. Refreshed on every
+    # continuing-collide signal.
+    GetCurrentTouchData<public>(
+      Emitter: component_handle(touch_emitter_component)
+    )<transacts><decides>: touch_data = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4300 }
+  @experimental
   # Marks an entity as something that can be touched. Placement matters:
   # collisions look upward through the scene graph from the colliding entity to
   # find the nearest ancestor bearing a touch_emitter_component; a collision
@@ -2013,7 +2664,7 @@ Perception<public> := module {
   touch_emitter_component<public> := class<final_super>(component) {
     # The entity this emitter attributes perceptions to. Defaults to the
     # emitter's own entity; override for dynamic attribution.
-    GetRepresentedEntity<public>()<transacts>: entity = external {}
+    GetRepresentedEntity<public>()<transacts>: entity_handle = external {}
 
     OnRemovingFromScene<override>(): void = external {}
   }
@@ -2057,6 +2708,8 @@ Predicts<public> := module {
 
   PredictsDebugCallFunc<epic_internal><native>(__dupe___unnamed_parameter_0: int)<transacts>: void
 
+  PredictsDebugCallPendingTickFunctions<epic_internal><native>()<transacts>: void
+
   PredictsDebugCheckClientAbortedContextAndReset<epic_internal><native>()<transacts><decides>: void
 
   PredictsDebugClientMode<epic_internal><native>(NodeID: int)<transacts><decides>: void
@@ -2073,6 +2726,10 @@ Predicts<public> := module {
 
   PredictsDebugGCUnpinObject<epic_internal><native>(__dupe___unnamed_parameter_0: any)<transacts>: void
 
+  PredictsDebugGetClientExecutionTimeLimit<epic_internal><native>()<transacts><predicts>: float
+
+  PredictsDebugGetClientExecutionTimeRemaining<epic_internal><native>()<transacts><predicts>: float
+
   PredictsDebugGetObjectGen<epic_internal><native>(Obj: any)<transacts><decides>: int
 
   PredictsDebugGetObjectSeq<epic_internal><native>(Obj: any)<transacts><decides>: int
@@ -2082,6 +2739,8 @@ Predicts<public> := module {
   PredictsDebugIsFrankenServer<epic_internal><native>()<transacts><decides>: void
 
   PredictsDebugIsFrankenTest<epic_internal><native>()<transacts><decides>: void
+
+  PredictsDebugIsObjectFieldDirty<epic_internal><native>(Obj: any, FieldName: string)<transacts><decides>: void
 
   PredictsDebugNameID<epic_internal><native>(ID: int, Name: string)<transacts>: void
 
@@ -2098,14 +2757,22 @@ Predicts<public> := module {
 
   PredictsDebugResetAllDataAndCallbacks<epic_internal><native>()<transacts>: void
 
+  PredictsDebugResetClientCircuitBreaker<epic_internal><native>()<transacts>: void
+
   PredictsDebugServerMode<epic_internal><native>()<transacts>: void
 
   PredictsDebugSetCircuitBreakerParams<epic_internal><native>(Capacity: float, LeakRate: float)<transacts>: void
 
-  PredictsDebugSetClientCallLimits<epic_internal><native>(
-    TimeoutSeconds: float,
+  PredictsDebugSetCircuitBreakerWarnOnly<epic_internal><native>(WarnOnly: logic)<transacts>: void
+
+  PredictsDebugSetClientExecutionLimits<epic_internal><native>(
+    FrameBudgetSeconds: float,
     MaxLoopIterations: int
   )<transacts>: void
+
+  PredictsDebugSetClientExecutionTimeOverride<epic_internal><native>(Seconds: float)<transacts>: void
+
+  PredictsDebugSetNativeClassCompatibilityEnforcementCVar<epic_internal><native>(Mode: int)<transacts>: void
 
   PredictsDebugSetPredictsEnabledCVar<epic_internal><native>(Enabled: logic)<transacts>: void
 
@@ -2244,9 +2911,22 @@ Progression<public> := module {
 
   deactivate_objective_error<epic_internal><native> := class<epic_internal>(objective_error) {}
 
+  using { /Verse.org/SceneGraph }
+  @experimental
+  delayed_xp_extension<epic_internal><native> := class(progression_level_extension, has_delayed_xp) {
+    ApplyDelayedXP<override><native>(): void
+
+    DiscardDelayedXP<override><native>(): void
+
+    FilterIncomingXP<override><native>(Amount: int, Source: ?entity): int
+
+    GetDelayedXP<override><native>()<reads>: int
+  }
+
   using { /Verse.org/AgentGroup }
   using { /Verse.org/Assets }
   using { /Verse.org/Presentation }
+  using { /Verse.org/Simulation }
   epic_quest_participant_component<epic_internal><native> := class<epic_internal>(quest_participant_component) {
     ClearTrackedQuests<epic_internal><final><native>()<transacts>: void
 
@@ -2261,13 +2941,36 @@ Progression<public> := module {
     var<private> TrackedQuests<epic_internal><native>: []quest = external {}
   }
 
+  @experimental
+  excess_xp_extension<epic_internal><native> := class(progression_level_extension, has_excess_xp) {
+    FilterXPPastCap<override><native>(Amount: int, Source: ?entity): int
+
+    GetExcessXP<override><native>()<reads>: int
+
+    ReleaseXPUpToCap<override><native>(Room: int): int
+
+    RestoreExcessXP<epic_internal><native>(Amount: int): void
+  }
+
   # The objective's work can no longer be accomplished.
   fail_objective_reason<public><native> := class(complete_objective_reason) {}
 
   failed_quest_completion<epic_internal><native> := class(quest_completion_context) {}
 
-  using { /Verse.org/SceneGraph }
-  using { /Verse.org/Simulation }
+  @experimental
+  has_delayed_xp<epic_internal> := interface(progression_level_policy) {
+    ApplyDelayedXP<epic_internal>(): void
+
+    DiscardDelayedXP<epic_internal>(): void
+
+    GetDelayedXP<epic_internal>()<reads>: int
+  }
+
+  @experimental
+  has_excess_xp<epic_internal> := interface(progression_level_policy) {
+    GetExcessXP<epic_internal>()<reads>: int
+  }
+
   # Implemented by types that hold an `objective`.
   has_objective<public><native> := interface {
     # Native read of `Objective` for the contributor walk; creators read the
@@ -2309,9 +3012,32 @@ Progression<public> := module {
     var<protected> Contributors<public><native>: []agent = external {}
   }
 
+  @experimental
+  has_progression_level<epic_internal> := interface {
+    GetLevel<epic_internal>()<reads>: progression_level
+  }
+
+  @experimental
+  has_repeating_levels<epic_internal> := interface(progression_level_policy) {
+    GetRepeatDepth<epic_internal>()<reads>: int
+
+    MaxLevel<epic_internal>: ?int = external {}
+
+    RepeatedStepInflation<epic_internal>: float = external {}
+  }
+
   join_quest_error<epic_internal><native> := class<epic_internal>(quest_error) {}
 
   join_quest_vetoed_error<epic_internal><native> := class<epic_internal>(join_quest_error) {}
+
+  @experimental
+  modular_progression_level<epic_internal><native> := class(progression_level) {
+    Extensions<epic_internal><native>: []progression_level_extension = external {}
+
+    FindExtension<epic_internal>(
+      ExtensionType: castable_subtype(progression_level_policy)
+    )<decides><reads>: ExtensionType = external {}
+  }
 
   # A unit of trackable work with an `Inactive`, `Active` and `Complete`
   # lifecycle. Use it for anything from an objective that simply tracks a number
@@ -2406,6 +3132,92 @@ Progression<public> := module {
 
     # The objective is not running and has not completed.
     Inactive
+  }
+
+  @experimental
+  progression_level<epic_internal><native> := class<unique> {
+    GetActiveLevelCap<epic_internal><final><native>()<decides><reads>: int
+
+    GetCurrentXP<epic_internal><final><native>()<reads>: int
+
+    GetFractionalLevel<epic_internal><final><native>()<reads>: float
+
+    GetLevel<epic_internal><final><native>()<reads>: int
+
+    GetLevelProgress<epic_internal><final><native>()<reads>: float
+
+    GetMaxLevel<epic_internal><final><native>()<decides><reads>: int
+
+    GetTotalLifetimeXPEarned<epic_internal><final><native>()<reads>: int
+
+    GetXPForLevel<epic_internal><final><native>(TargetLevel: int)<decides><reads>: int
+
+    GetXPIntoCurrentLevel<epic_internal><final><native>()<reads>: int
+
+    GetXPToNextLevel<epic_internal><final><native>()<decides><reads>: int
+
+    GrantXP<epic_internal><final><native>(Amount: int): void
+
+    GrantXPFrom<epic_internal><final><native>(Amount: int, Source: ?entity): void
+
+    LevelChangedEvent<epic_internal><final><native>: listenable(progression_level_changed_event) = external {}
+
+    LevelSteps<epic_internal><native>: []int = external {}
+
+    RestoreState<epic_internal><final><native>(XP: int, LifetimeXP: int): void
+
+    RestoreStateSanitized<epic_internal><final><native>(
+      XP: int,
+      LifetimeXP: int,
+      Level: float,
+      Policy: progression_level_sanitize_policy
+    ): void
+
+    SetActiveLevelCap<epic_internal><final><native>(Cap: ?int): void
+
+    XPChangedEvent<epic_internal><final><native>: listenable(xp_changed_event) = external {}
+
+    bAllowDecrease<epic_internal><native>: logic = external {}
+  }
+
+  @experimental
+  progression_level_changed_event<epic_internal><native> := class(scene_event) {
+    NewLevel<epic_internal><native>: int = external {}
+
+    OldLevel<epic_internal><native>: int = external {}
+
+    ProgressionLevel<epic_internal><native>: ?progression_level = external {}
+
+    Source<epic_internal><native>: ?entity = external {}
+  }
+
+  @experimental
+  progression_level_extension<epic_internal><native> := class<abstract><castable>(progression_level_policy) {
+    CumulativeXPForLevel<protected><native>(Level: int)<reads>: int
+
+    CurveLastReachableLevel<protected><native>()<reads>: int
+
+    CurveMaxLevel<protected><native>()<reads>: ?int
+
+    FilterIncomingXP<protected><native>(Amount: int, Source: ?entity): int
+
+    FilterXPPastCap<protected><native>(Amount: int, Source: ?entity): int
+
+    GetOwningLevel<epic_internal><final><native>()<decides><reads>: progression_level
+
+    OverridesCurve<protected><native>()<reads>: logic
+
+    ReleaseXPUpToCap<protected><native>(Room: int): int
+  }
+
+  @experimental
+  progression_level_policy<epic_internal> := interface<castable> {}
+
+  @experimental
+  progression_level_sanitize_policy<epic_internal><native> := enum {
+    KeepLevel
+
+    KeepXP
   }
 
   # A completable goal with dynamic participation and terminal completion state.
@@ -2726,8 +3538,40 @@ Progression<public> := module {
 
   remove_quest_vetoed_error<epic_internal><native> := class<epic_internal>(remove_quest_error) {}
 
+  @experimental
+  repeating_levels_extension<epic_internal><native> := class(progression_level_extension, has_repeating_levels) {
+    CumulativeXPForLevel<override><native>(Level: int)<reads>: int
+
+    CurveLastReachableLevel<override><native>()<reads>: int
+
+    CurveMaxLevel<override><native>()<reads>: ?int
+
+    GetRepeatDepth<override><native>()<reads>: int
+
+    IsRepeating<epic_internal><native>()<reads>: logic
+
+    MaxLevel<override><native>: ?int = external {}
+
+    OverridesCurve<override><native>()<reads>: logic
+
+    RepeatedStepInflation<override><native>: float = external {}
+  }
+
   # The objective's work was accomplished.
   succeed_objective_reason<public><native> := class(complete_objective_reason) {}
+
+  @experimental
+  xp_changed_event<epic_internal><native> := class(scene_event) {
+    LifetimeXPDelta<epic_internal><native>: int = external {}
+
+    NewCurrentXP<epic_internal><native>: int = external {}
+
+    ProgressionLevel<epic_internal><native>: ?progression_level = external {}
+
+    Source<epic_internal><native>: ?entity = external {}
+
+    XPDelta<epic_internal><native>: int = external {}
+  }
 }
 
 # Module import path: /Verse.org/Random
@@ -2778,8 +3622,8 @@ SceneGraph<public> := module {
   # has settled (stopped moving, grounded), or the timeout elapses.Returns true
   # on success, false on timeout. Player characters only.
   (Agent: agent).WaitForTeleportTo<epic_internal><native>(
-    ExpectedPosition: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
-    ExpectedRotation: (/UnrealEngine.com/Temporary/SpatialMath:)rotation,
+    ExpectedPosition: (/Verse.org/SpatialMath:)vector3,
+    ExpectedRotation: (/Verse.org/SpatialMath:)rotation,
     PositionTolerance: float,
     RotationToleranceDegrees: float,
     IgnoreUp: logic,
@@ -2857,6 +3701,11 @@ SceneGraph<public> := module {
   # Assign the players that this entity will be presented to. False
   # = presentable to everyone, array = presentable to no one.
   (Entity: entity).SetPresentableToPlayers<public><native>(Players: ?[]player): void
+
+  # Adds the possessor_component that BeginPossess needs to the agent; does
+  # nothing if it already has one. Native because an agent refuses components
+  # added from Verse, which is how the possess-event accessors create it.
+  (InAgent: agent).AddPossessorComponent<epic_internal><native>(): void
 
   # Possess an entity. Fails if
   # PossessableComponent.CanBePossessedBy[Self] fails.
@@ -2948,10 +3797,15 @@ SceneGraph<public> := module {
 
   # Returns the global transform of this entity, in the case the entity does not
   # have a transform_component it will return the transform of the first parent
-  # that has a transform
+  # that has a transform. From <predicts> code on a client, a transform that
+  # follows an origin other than an entity, itself or through an ancestor,
+  # refuses the read: a resimulation never rewinds what such an origin follows.
   (InEntity: entity).GetGlobalTransform<public><native>()<transacts>: (/Verse.org/SpatialMath:)transform
 
-  (InEntity: entity).GetGlobalTransformPredicts<epic_internal><native>()<transacts>: (/Verse.org/SpatialMath:)transform
+  @deprecated { Message := "Use GetGlobalTransform." }
+  (
+    InEntity: entity
+  ).GetGlobalTransformPredicts<epic_internal>()<transacts>: (/Verse.org/SpatialMath:)transform = external {}
 
   # Returns the bounds of this entity by accumulating bounded components,
   # including owned entities, in local space.
@@ -2978,16 +3832,37 @@ SceneGraph<public> := module {
   #   * Fails if this entity is not currently in the scene.
   (InEntity: entity).GetSimulationEntity<public><native>()<transacts><decides>: entity
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Succeeds if the entity is currently in the scene.
+  #   * Succeeds once the entity is added under the simulation entity or under
+  #     another entity already in the scene.
+  #   * Fails once the entity, or an entity above it, is removed from the scene
+  #     with `RemoveFromParent`.
+  #   * Callable from <predicts> code: code that keeps a reference to an entity
+  #     can check it before it reads the entity.
+  (InEntity: entity).IsInScene<public><native>()<decides><reads>: void
+
   (InEntity: entity).Preload<epic_internal><native>()<suspends>: logic
 
   # Resets the origin of this entity, which will now default to its parent
   (InEntity: entity).ResetOrigin<public><native>()<transacts>: void
 
   # Sets the global transform of this entity, in the case the entity does not
-  # have a transform_component it will create one and set its global transform
+  # have a transform_component it will create one and set its global transform,
+  # except from <predicts> code on a client, which can't add one: give the
+  # entity its transform_component outside <predicts>. From <predicts> code on a
+  # client it moves the local copy, which the replicated transform later
+  # confirms or corrects, unless something outside Scene Graph drives that
+  # transform, such as a character's movement, or it follows an origin, itself
+  # or through an ancestor, where the write is refused.
   (InEntity: entity).SetGlobalTransform<public><native>(
     NewGlobalTransform: (/Verse.org/SpatialMath:)transform
   )<transacts>: void
+
+  @deprecated { Message := "Use SetGlobalTransform." }
+  (InEntity: entity).SetGlobalTransformPredicts<epic_internal>(
+    NewGlobalTransform: (/Verse.org/SpatialMath:)transform
+  )<transacts>: void = external {}
 
   # Sets the local transform of this entity, in the case the entity does not
   # have a transform_component it will create one and set its local transform
@@ -3000,8 +3875,6 @@ SceneGraph<public> := module {
   # if it recognized dependency recursion.
   (InEntity: entity).SetOrigin<public><native>(NewOrigin: origin)<transacts>: void
 
-  using { /UnrealEngine.com/Temporary/SpatialMath }
-  # Verse path: /Verse.org/SceneGraph
   # Suspends until the transform update completes or the timeout elapses.
   # Returns true on success, false if the move did not complete in time.
   (InEntity: entity).WaitForGlobalTransform<epic_internal><native>(
@@ -3018,32 +3891,19 @@ SceneGraph<public> := module {
     ?Timeout: float
   )<suspends>: logic
 
-  @available { MinUploadedAtFNVersion := 4100 }
-  # Plaform-specific viewport to add specialized screen-space UI to. Always
-  # renders on top of the regular viewport.
-  (Player: player).GetPlatformViewport<epic_internal><native>()<transacts>: (/Verse.org/SceneGraph:)UI.widget
-
-  @available { MinUploadedAtFNVersion := 4100 }
-  @experimental
-  # Viewport to add all screen-space UI to.
-  (Player: player).GetViewport<epic_internal><native>()<transacts>: (/Verse.org/SceneGraph:)UI.widget
-
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Constructor that clones an existing camera_body. Useful for writing camera
   # modifiers as it makes it easier to create a camera_body that is a copy of
   # another with some values modified.
   CloneCameraBody<public><constructor>(CameraBody: camera_body)<computes>: camera_body = external {}
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Constructor that clones an existing camera_lens. Useful for writing camera
   # modifiers as it makes it easier to create a camera_lens that is a copy of
   # another with some values modified.
   CloneCameraLens<public><constructor>(CameraLens: camera_lens)<computes>: camera_lens = external {}
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Constructor that clones an existing camera_state. Useful for writing camera
   # modifiers as it makes it easier to create a camera_state that is a copy of
   # another with some values modified.
@@ -3169,6 +4029,7 @@ SceneGraph<public> := module {
 
     using { /Verse.org/Assets }
     using { /Verse.org/Simulation }
+    @predicts_compatible
     # Data type used for conversations.
     conversation_database<epic_internal><native> := class<epic_internal><computes><concrete>(asset) {}
   }
@@ -3212,6 +4073,7 @@ SceneGraph<public> := module {
   # Module import path: /Verse.org/SceneGraph/KeyframedMovement
   # Animate Scene Graph entities with keyframes.
   KeyframedMovement<public> := module {
+    @ignore_constructor_access_specifier
     # Cubic bezier easing function. See CubicBezierEasingFunctions for some
     # basic easing values.
     cubic_bezier_easing_function<public><native> := class<epic_internal><concrete><computes>(easing_function) {
@@ -3292,6 +4154,7 @@ SceneGraph<public> := module {
       Y1<override>: float = external {}
     }
 
+    using { /Verse.org/Native }
     using { /Verse.org/Simulation }
     using { /Verse.org/SpatialMath }
     using { /Verse.org/Temporary/EpicGamesRestricted/Network }
@@ -3381,6 +4244,7 @@ SceneGraph<public> := module {
       StoppedEvent<public><native>: listenable(tuple()) = external {}
 
       @replicated("RepNotify")
+      @validator_ignore_access_specifiers
       var _PendingCommand<epic_internal><native>: keyframed_movement_command_data = external {}
 
       # Gets the duration in seconds this keyframed movement will take. Fails if
@@ -3462,7 +4326,6 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4230 }
-  @experimental
   MakeCameraModifierStack<epic_internal><native>()<converges>: modifier_stack(camera_state)
 
   @available { MinUploadedAtFNVersion := 4300 }
@@ -3482,6 +4345,11 @@ SceneGraph<public> := module {
     DynamicFriction: float,
     Restitution: float
   )<converges>: collision_material
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # Returns a handle that refers to the `Target` entity.
+  MakeEntityHandle<public><constructor>(Target: entity)<computes>: entity_handle = external {}
 
   @available { MinUploadedAtFNVersion := 4300 }
   @experimental
@@ -3526,216 +4394,6 @@ SceneGraph<public> := module {
     InMeshPartCache: ?mesh_part_cache
   ): sweep_hit = external {}
 
-  # Verse path: /Verse.org/SceneGraph
-  # Module import path: /Verse.org/SceneGraph/Movement
-  Movement<epic_internal> := module {
-    (DataCollection: movement_data_collection).AddData<public><native>(
-      MoveData: movement_data
-    )<reads>: movement_data_collection
-
-    (DataCollection: movement_data_collection).FindData<public><native>(
-      t: castable_subtype(movement_data)
-    )<decides><reads>: t
-
-    @available { MinUploadedAtFNVersion := 4100 }
-    @experimental
-    allows_move_modification<public><native> := interface {
-      @editable
-      ModifierPipeline<public>: move_modifier_pipeline = external {}
-    }
-
-    frame_params<public><native> := struct<reads> {
-      DeltaTime<native>: float
-
-      InitialState<native>: movement_state = external {}
-
-      StartTime<native>: float
-
-      TagsInterface<native>: has_tags
-    }
-
-    modal_movement_component<public><native> := class(movement_component) {
-      ApplyMove<final><override><native>(ProposedMove: proposed_move, FrameParams: frame_params)<reads>: movement_state
-
-      GetActiveModeChangedEvent<public>()<reads>: listenable(on_mode_changed_payload) = external {}
-
-      OnBeginSimulation<override>(): void = external {}
-
-      ProposeMove<final><override>(FrameParams: frame_params)<reads>: proposed_move = external {}
-
-      TryActivateMode<protected><native>(ModeType: subtype(movement_mode))<transacts><decides>: void
-
-      TryAddMovementMode<public>(
-        MakeModeFunc: type { _(: movement_mode_base)<transacts><decides>: t } where t: subtype(movement_mode)
-      )<transacts><decides>: t = external {}
-
-      @editable
-      var<protected> DefaultModes<public><native>: []movement_mode = external {}
-    }
-
-    @available { MinUploadedAtFNVersion := 4100 }
-    @experimental
-    move_modifier<public><native> := class<abstract><castable>(modifier(proposed_move)) {
-      @editable
-      Duration<protected><native>: float = external {}
-
-      GetBaseMove<protected><native>()<reads>: proposed_move
-
-      GetFrameInfo<protected><native>()<reads>: frame_params
-
-      GetStartTime<public><native>()<reads>: ?float
-
-      IsFinalPass<protected>()<decides><reads>: void = external {}
-
-      IsFinished<public><native_callable>(FrameParams: frame_params)<decides><reads>: void = external {}
-
-      OnEnd<protected><native_callable>()<transacts>: void = external {}
-
-      OnStart<protected><native_callable>()<transacts>: void = external {}
-    }
-
-    @available { MinUploadedAtFNVersion := 4100 }
-    @experimental
-    move_modifier_phase<public><native> := class(move_modifier_stack) {
-      AddModifier<override>(Modifier: modifier(proposed_move))<transacts>: cancelable = external {}
-    }
-
-    @available { MinUploadedAtFNVersion := 4100 }
-    @experimental
-    move_modifier_pipeline<public><native> := class(move_modifier_stack) {
-      Additive<public><native>: move_modifier_phase = external {}
-
-      Base<public><native>: move_modifier_prioritized_phase = external {}
-
-      Limit<public><native>: move_modifier_prioritized_phase = external {}
-
-      ModifyMove<public><native>(BaseMove: proposed_move)<reads>: proposed_move
-
-      Override<public><native>: move_modifier_prioritized_phase = external {}
-
-      Standard<public><native>: move_modifier_prioritized_phase = external {}
-    }
-
-    @available { MinUploadedAtFNVersion := 4100 }
-    @experimental
-    move_modifier_prioritized_phase<public><native> := class(move_modifier_phase) {
-      Environmental<public><native>: move_modifier_phase = external {}
-
-      Forced<public><native>: move_modifier_phase = external {}
-
-      Gameplay<public><native>: move_modifier_phase = external {}
-    }
-
-    @available { MinUploadedAtFNVersion := 4100 }
-    @experimental
-    move_modifier_stack<public><native> := class<internal><abstract>(modifier_stack(proposed_move)) {
-      AddPhase<public>(Phase: move_modifier_phase)<transacts>: cancelable = external {}
-
-      Evaluate<final><override><native>(InValue: proposed_move)<reads>: proposed_move
-    }
-
-    move_result<public><native> := struct<concrete><reads> {
-      FinalState<native>: movement_state = external {}
-
-      YieldInfo<native>: ?yield_info = external {}
-    }
-
-    movement_component<public><native> := class<final_super>(component) {
-      ApplyMove<protected><native_callable>(
-        ProposedMove: proposed_move,
-        FrameParams: frame_params
-      )<reads>: movement_state = external {}
-
-      ApplyMove_TempPredicts<protected><native><native_callable>(
-        ProposedMove: proposed_move,
-        FrameParams: frame_params
-      )<reads>: movement_state
-
-      GetLatestMoveState<public><native>()<reads>: movement_state
-
-      ProposeMove<protected><native_callable>(FrameParams: frame_params)<reads>: proposed_move = external {}
-
-      ProposeMove_TempPredicts<protected><native_callable>(
-        FrameParams: frame_params
-      )<reads>: proposed_move = external {}
-
-      @editable
-      UseTempPredictsAPI<epic_internal><native>: logic = external {}
-
-      var TrajectoryGenerationEnabled<epic_internal>: logic = external {}
-    }
-
-    @import_as("/Script/VerseMovement.UVerseMovementData")
-    movement_data<public><native> := class<castable><final_super_base><computes><abstract> {}
-
-    @import_as("/*.FVerseMovementDataCollection")
-    movement_data_collection<public><native> := struct<concrete><computes> {}
-
-    movement_mode<public><native> := class<final_super><abstract>(movement_mode_base, cancelable) {
-      Cancel<override><native>()<transacts>: void
-
-      Parent<override>: movement_mode_base
-    }
-
-    movement_mode_base<public><native> := class<final_super><abstract>(state) {
-      ApplyMove<public><native><native_callable>(
-        FrameParams: frame_params,
-        CumulativeMove: proposed_move
-      )<reads>: move_result
-
-      CanEnter<public><native_callable>(MoveState: movement_state)<decides><reads>: void = external {}
-
-      ProposeMove<public><native><native_callable>(FrameParams: frame_params)<reads>: proposed_move
-    }
-
-    @import_as("/*.FVerseMovementState")
-    movement_state<public><native> := struct<concrete><reads> {
-      AngularVelocity<native>: (/Verse.org/SpatialMath:)vector3 = external {}
-
-      LinearVelocity<native>: (/Verse.org/SpatialMath:)vector3 = external {}
-
-      Location<native>: (/Verse.org/SpatialMath:)vector3 = external {}
-
-      Orientation<native>: (/Verse.org/SpatialMath:)rotation = external {}
-
-      StateData<native>: movement_data_collection = external {}
-    }
-
-    on_mode_changed_payload<public><native> := struct<computes> {
-      NewMode<native>: movement_mode_base
-
-      PreviousMode<native>: movement_mode_base
-    }
-
-    proposed_move<public><native> := struct<concrete><computes> {
-      AngularVelocity<native>: (/Verse.org/SpatialMath:)vector3 = external {}
-
-      LinearVelocity<native>: (/Verse.org/SpatialMath:)vector3 = external {}
-    }
-
-    using { /Verse.org/Native }
-    using { /Verse.org/Simulation }
-    using { /Verse.org/Simulation/Tags }
-    using { /Verse.org/SpatialMath }
-    using { /Verse.org/StateMachine }
-    root_movement_mode<public><native> := class<final_super>(movement_mode_base) {
-      ApplyMove<final><override>(
-        FrameParams: frame_params,
-        CumulativeMove: proposed_move
-      )<reads>: move_result = external {}
-
-      CanEnter<final><override>(MoveState: movement_state)<decides><reads>: void = external {}
-
-      ProposeMove<final><override>(FrameParams: frame_params)<reads>: proposed_move = external {}
-    }
-
-    yield_info<public><native> := struct<computes> {
-      SuggestedMode<native>: ?subtype(movement_mode) = external {}
-
-      TimeUsed<native>: float = external {}
-    }
-  }
-
   RouteUAFSharedVariableSet<epic_internal><native>(
     Component: has_uaf_shared_variables,
     Asset: animation_asset,
@@ -3743,50 +4401,30 @@ SceneGraph<public> := module {
     NewValue: any
   )<transacts>: void
 
-  using { /Verse.org/SceneGraph }
-  # Verse path: /Verse.org/SceneGraph
-  @available { MinUploadedAtFNVersion := 3800 }
+  @available { MinUploadedAtFNVersion := 4400 }
   # Module import path: /Verse.org/SceneGraph/UI
   (/Verse.org/SceneGraph:)UI<public> := module {
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
     (Margin: ui_margin).GetMemberValue<epic_internal>(MemberName: []char)<transacts>: float = external {}
 
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
     (Margin: ui_margin).WithMemberValue<epic_internal>(
       MemberName: []char,
       Value: float
     )<transacts>: ui_margin = external {}
 
+    @experimental
+    # Plaform-specific viewport to add specialized screen-space UI to. Always
+    # renders on top of the regular viewport.
+    (Player: player).GetPlatformViewport<epic_internal><native>()<transacts>: (/Verse.org/SceneGraph/UI:)widget
+
+    @experimental
+    # Viewport to add all screen-space UI to.
+    (Player: player).GetViewport<epic_internal><native>()<transacts>: (/Verse.org/SceneGraph/UI:)widget
+
     DefaultTextValue<epic_internal><localizes>: message = external {}
 
-    using { /UnrealEngine.com/Temporary/UI }
-    using { /Verse.org/Assets }
-    using { /Verse.org/Colors }
-    using { /Verse.org/Native }
-    using { /Verse.org/Simulation }
-    using { /Verse.org/SpatialMath }
-    using { /Verse.org/Temporary/EpicGamesRestricted/Network }
-    @available { MinUploadedAtFNVersion := 4210 }
-    # Layout hints for a child placed inside an absolute_container. Positions
-    # the child relative to the container's rendered size, independent of its
-    # flow siblings.
-    absolute_container_element_component<epic_internal><native> := class(container_element_component) {
-      # How this item is aligned along the horizontal axis within its containing
-      # block, after offsets are applied. Center and End require a finite
-      # container width; otherwise the item falls back to Start.
-      var HorizontalAlignment<public>: ui_alignment = external {}
-
-      # Inset from each edge of this item's containing block, in centimeters,
-      # applied before alignment.
-      var Offsets<public>: ui_margin = external {}
-
-      # How this item is aligned along the vertical axis within its containing
-      # block, after offsets are applied. Center and End require a finite
-      # container height; otherwise the item falls back to Start.
-      var VerticalAlignment<public>: ui_alignment = external {}
-    }
-
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
     # Sizes to its content along its axis, clamped to [MinSize, MaxSize]. Use
     # proportional_grid_track to fill leftover container space.
     auto_grid_track<epic_internal><native> := class<final>(grid_track_definition) {
@@ -3801,11 +4439,11 @@ SceneGraph<public> := module {
       var MinSize<public><native>: float = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
     @hide_in_editor
+    @experimental
     container_element_component<epic_internal><native> := class<final_super>(component) {}
 
-    @available { MinUploadedAtFNVersion := 4000 }
+    @experimental
     drop_shadow_text_effect<epic_internal><native> := class(text_effect) {
       @editable
       @replicated("")
@@ -3823,7 +4461,7 @@ SceneGraph<public> := module {
       Outline<public><native>: drop_shadow_text_outline = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
+    @experimental
     # How outlines are applied to drop shadows.
     drop_shadow_text_outline<epic_internal><native> := enum {
       # The outline will not be applied to the drop shadow.
@@ -3833,7 +4471,7 @@ SceneGraph<public> := module {
       OutlineDropShadow
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
     # A row or column track that has a fixed size, in centimeters.
     fixed_grid_track<epic_internal><native> := class<final>(grid_track_definition) {
       @editable
@@ -3842,34 +4480,63 @@ SceneGraph<public> := module {
       var Size<public><native>: float = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
     # Container widget that arranges its children in a one-dimensional flowing
     # layout with optional wrapping.
-    flex_container<epic_internal><native> := class((/Verse.org/SceneGraph/UI:)widget) {
-      # Spacing between columns, in centimeters.
-      var ColumnGap<public>: float = external {}
-
+    flex_container<epic_internal><native> := class(overlay_container) {
       # Alignment of lines along the cross axis.
       var ContentAlignment<public>: flex_content_alignment = external {}
 
-      # Direction children flow along the main axis. Reversed directions
-      # (RowReverse, ColumnReverse) require a finite main-axis MaxSize; Inf
-      # silently disables reversal.
+      # Direction children flow along the main axis. Reversed directions need a
+      # bounded main axis.
       var FlexDirection<public>: flex_direction = external {}
+
+      # Horizontal spacing between items, in centimeters.
+      var HorizontalGap<public>: float = external {}
 
       # Alignment of items along the main axis within each line.
       var LineAlignment<public>: flex_content_alignment = external {}
 
-      # Spacing between rows, in centimeters.
-      var RowGap<public>: float = external {}
+      # Vertical spacing between items, in centimeters.
+      var VerticalGap<public>: float = external {}
 
       # How children wrap onto multiple lines.
       var WrapDirection<public>: flex_wrap = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
+    # Alignment / distribution of content along an axis within a flex_container.
+    flex_content_alignment<epic_internal><native> := enum {
+      Center
+
+      End
+
+      Fill
+
+      SpaceAround
+
+      SpaceBetween
+
+      SpaceEvenly
+
+      Start
+    }
+
+    @experimental
+    # Direction children flow along the main axis of a flex_container.
+    flex_direction<epic_internal><native> := enum {
+      Column
+
+      ColumnReverse
+
+      Row
+
+      RowReverse
+    }
+
+    @experimental
     # Layout hints for a child placed inside a flex_container.
-    flex_container_element_component<epic_internal><native> := class(container_element_component) {
+    flex_element_component<epic_internal><native> := class(container_element_component) {
       # How this item is aligned along the cross axis (perpendicular to
       # FlexDirection) within its line.
       var AlignSelf<public>: ui_alignment = external {}
@@ -3889,37 +4556,7 @@ SceneGraph<public> := module {
       var ShrinkProportion<public>: ?float = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
-    # Alignment / distribution of content along an axis within a flex_container.
-    flex_content_alignment<epic_internal><native> := enum {
-      Center
-
-      End
-
-      Fill
-
-      SpaceAround
-
-      SpaceBetween
-
-      SpaceEvenly
-
-      Start
-    }
-
-    @available { MinUploadedAtFNVersion := 4210 }
-    # Direction children flow along the main axis of a flex_container.
-    flex_direction<epic_internal><native> := enum {
-      Column
-
-      ColumnReverse
-
-      Row
-
-      RowReverse
-    }
-
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
     # Whether and how a flex_container wraps its children onto multiple lines.
     flex_wrap<epic_internal><native> := enum {
       NoWrap
@@ -3929,9 +4566,9 @@ SceneGraph<public> := module {
       WrapReverse
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
     # Container widget that arranges its children in a 2D row/column layout.
-    grid_container<epic_internal><native> := class((/Verse.org/SceneGraph/UI:)widget) {
+    grid_container<epic_internal><native> := class(overlay_container) {
       # Add a column track definition to the grid. No-op if the same definition
       # is already present.
       AddColumnDefinition<public><native>(Definition: grid_track_definition)<transacts>: void
@@ -3953,15 +4590,15 @@ SceneGraph<public> := module {
       RemoveRowDefinition<public><native>(Definition: grid_track_definition)<transacts>: void
 
       # Spacing between columns, in centimeters.
-      var ColumnGap<public>: float = external {}
+      var HorizontalGap<public>: float = external {}
 
       # Spacing between rows, in centimeters.
-      var RowGap<public>: float = external {}
+      var VerticalGap<public>: float = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
     # Layout hints for a child placed inside a grid_container.
-    grid_container_element_component<epic_internal><native> := class(container_element_component) {
+    grid_element_component<epic_internal><native> := class(container_element_component) {
       # Column index of this item's anchor cell. Zero-based from the start;
       # negative values count from the end (-1 = last column). Out-of-range
       # values are clamped to the nearest valid column.
@@ -3985,11 +4622,12 @@ SceneGraph<public> := module {
       var VerticalAlignment<public>: ui_alignment = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
     # Abstract base class for a single row or column track inside
     # a grid_container.
     grid_track_definition<epic_internal><native> := class<internal><abstract><unique> {}
 
+    @experimental
     # How text should be aligned within the `text_widget`.
     horizontal_text_alignment<epic_internal><native> := enum {
       # Align the text in the center.
@@ -4012,7 +4650,6 @@ SceneGraph<public> := module {
       Right
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
     @experimental
     # UI element that renders an image
     image_widget<epic_internal><native> := class((/Verse.org/SceneGraph/UI:)widget) {
@@ -4020,7 +4657,7 @@ SceneGraph<public> := module {
       var Material<public>: material_like = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
+    @experimental
     letter_spacing_text_effect<epic_internal><native> := class(text_effect) {
       @editable
       @replicated("")
@@ -4029,11 +4666,7 @@ SceneGraph<public> := module {
       Amount<public><native>: float = external {}
     }
 
-    @replicatable
-    @import_as("/Script/LocalizableMessage.FLocalizableMessage")
-    localizable_message_internal<epic_internal><native> := struct<concrete> {}
-
-    @available { MinUploadedAtFNVersion := 4000 }
+    @experimental
     material_text_effect<epic_internal><native> := class(text_effect) {
       @editable
       @replicated("")
@@ -4041,7 +4674,7 @@ SceneGraph<public> := module {
       Material<public><native>: material
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
+    @experimental
     # Text outline corner styles.
     outline_text_corners<epic_internal><native> := enum {
       # The outline will have sharp corners.
@@ -4051,7 +4684,7 @@ SceneGraph<public> := module {
       Rounded
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
+    @experimental
     outline_text_effect<epic_internal><native> := class(text_effect) {
       @editable
       @replicated("")
@@ -4069,7 +4702,30 @@ SceneGraph<public> := module {
       Size<public><native>: float = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
+    @experimental
+    overlay_container<epic_internal><native> := class((/Verse.org/SceneGraph/UI:)widget) {}
+
+    @experimental
+    # Layout hints for a child placed inside an overlay_container. Positions the
+    # child relative to the container's rendered size, independent of its
+    # flow siblings.
+    overlay_element_component<epic_internal><native> := class(container_element_component) {
+      # How this item is aligned along the horizontal axis within its containing
+      # block, after the margin is applied. Center and End require a finite
+      # container width; otherwise the item falls back to Start.
+      var HorizontalAlignment<public>: ui_alignment = external {}
+
+      # Inset from each edge of this item's containing block, in centimeters,
+      # applied before alignment.
+      var Margin<public>: ui_margin = external {}
+
+      # How this item is aligned along the vertical axis within its containing
+      # block, after the margin is applied. Center and End require a finite
+      # container height; otherwise the item falls back to Start.
+      var VerticalAlignment<public>: ui_alignment = external {}
+    }
+
+    @experimental
     # Takes a weighted share of the container's leftover space. Clamped to
     # [MinSize, MaxSize].
     proportional_grid_track<epic_internal><native> := class<final>(grid_track_definition) {
@@ -4088,7 +4744,7 @@ SceneGraph<public> := module {
       var Proportion<public>: float = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4300 }
+    @experimental
     # Sets the size of the widget it is attached to, in centimeters: a preferred
     # size, a smallest and a largest. Never exceeds the size the parent allows.
     size_constraint_component<epic_internal><native> := class<final_super>(component) {
@@ -4118,7 +4774,7 @@ SceneGraph<public> := module {
       var Width<public>: ?float = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
+    @experimental
     skew_text_effect<epic_internal><native> := class(text_effect) {
       @editable
       @replicated("")
@@ -4126,9 +4782,10 @@ SceneGraph<public> := module {
       Amount<public><native>: float = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
+    @experimental
     text_effect<epic_internal><native> := class<epic_internal><abstract> {}
 
+    @experimental
     # The policy that determines what happens when the text is larger than
     # the `text_widget`.
     text_frame_overflow_policy<epic_internal><native> := enum {
@@ -4139,7 +4796,7 @@ SceneGraph<public> := module {
       Ellipsis
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
+    @experimental
     text_style<epic_internal><native> := class {
       @editable
       @replicated("")
@@ -4157,7 +4814,7 @@ SceneGraph<public> := module {
       Size<public><native>: float = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
+    @experimental
     # UI element that renders text.
     text_widget<epic_internal><native> := class((/Verse.org/SceneGraph/UI:)widget) {
       # How the text should be horizontally aligned within the text frame.
@@ -4177,7 +4834,15 @@ SceneGraph<public> := module {
       var VerticalAlignment<public>: vertical_text_alignment = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
+    using { /UnrealEngine.com/Temporary/UI }
+    using { /Verse.org/Assets }
+    using { /Verse.org/Colors }
+    using { /Verse.org/Native }
+    using { /Verse.org/SceneGraph/UICore }
+    using { /Verse.org/Simulation }
+    using { /Verse.org/SpatialMath }
+    using { /Verse.org/Temporary/EpicGamesRestricted/Network }
+    @experimental
     ui_alignment<epic_internal><native> := enum {
       Center
 
@@ -4188,23 +4853,26 @@ SceneGraph<public> := module {
       Start
     }
 
-    @available { MinUploadedAtFNVersion := 4210 }
     @replicatable
+    @experimental
     ui_margin<epic_internal><native> := struct<concrete><computes> {
       @editable
+      @tool_tip("Space below this element, in centimeters.")
       Bottom<native>: float = external {}
 
       @editable
-      Left<native>: float = external {}
+      @tool_tip("Space before this element, in centimeters. Left in left-to-right layouts.")
+      Leading<native>: float = external {}
 
       @editable
-      Right<native>: float = external {}
-
-      @editable
+      @tool_tip("Space above this element, in centimeters.")
       Top<native>: float = external {}
+
+      @editable
+      @tool_tip("Space after this element, in centimeters. Right in left-to-right layouts.")
+      Trailing<native>: float = external {}
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
     @cpp_name("umg_widget_entity")
     @hide_in_editor
     (/Verse.org/SceneGraph/UI:)umg_widget<epic_internal><native> := class((/Verse.org/SceneGraph/UI:)widget) {
@@ -4223,10 +4891,11 @@ SceneGraph<public> := module {
       OnPropertyChanged<protected><native>(PropertyName: string)<transacts>: void
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
     @hide_in_editor
-    umg_widget_component<epic_internal><native> := class<final_super>(component) {}
+    @cpp_name("umg_widget_component")
+    umg_widget_component<epic_internal><native> := class(umg_widget_component_base) {}
 
+    @experimental
     # Alignment mode for `text_widget`.
     vertical_text_alignment<epic_internal><native> := enum {
       # Align the rendered text to the bottom of the frame.
@@ -4239,9 +4908,41 @@ SceneGraph<public> := module {
       Top
     }
 
-    @available { MinUploadedAtFNVersion := 4000 }
     @cpp_name("widget_entity")
-    (/Verse.org/SceneGraph/UI:)widget<epic_internal><native> := class(entity) {}
+    @hide_in_editor
+    (/Verse.org/SceneGraph/UI:)widget<epic_internal><native> := class<epic_internal>(widget_base) {}
+  }
+
+  # Module import path: /Verse.org/SceneGraph/UICore
+  UICore<epic_internal> := module {
+    @replicatable
+    @import_as("/Script/LocalizableMessage.FLocalizableMessage")
+    localizable_message_internal<epic_internal><native> := struct<concrete> {}
+
+    @cpp_name("umg_widget_component_base")
+    @hide_in_editor
+    umg_widget_component_base<epic_internal><native> := class<final_super>(widget_component_base) {}
+
+    using { /Verse.org/Native }
+    using { /Verse.org/Simulation }
+    using { /Verse.org/Temporary/EpicGamesRestricted/Network }
+    @cpp_name("widget_entity_base")
+    @hide_in_editor
+    widget_base<epic_internal><native> := class(entity) {}
+
+    @cpp_name("widget_component_base")
+    @hide_in_editor
+    widget_component_base<epic_internal><native> := class<final_super>(component) {
+      OnAddedToSceneInternal<native><override>(): void
+
+      OnBeginSimulationInternal<native><override>(): void
+
+      OnInitializedInternal<native><override>(): void
+
+      OnRemovingFromSceneInternal<native><override>(): void
+
+      OnUninitializingInternal<native><override>(): void
+    }
   }
 
   @replicatable
@@ -4553,7 +5254,7 @@ SceneGraph<public> := module {
     @experimental
     @replicated("")
     @display_name("TargetEntities")
-    @editable
+    @editable { EditorIgnoreAccessSpecifiers := true }
     var WeightedTargets<protected><native>: []weighted_target_entity = external {}
   }
 
@@ -4701,9 +5402,9 @@ SceneGraph<public> := module {
   @import_as("/*.FBoundedBox")
   # 3-dimensional box.
   bounded_box<epic_internal><native> := struct<concrete> {
-    BoxMax<native>: (/Verse.org/SpatialMath:)vector3 = external {}
+    BoxMax<predicts><native>: (/Verse.org/SpatialMath:)vector3 = external {}
 
-    BoxMin<native>: (/Verse.org/SpatialMath:)vector3 = external {}
+    BoxMin<predicts><native>: (/Verse.org/SpatialMath:)vector3 = external {}
 
     Valid<native>: logic = external {}
   }
@@ -4721,11 +5422,11 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Camera body settings, e.g. sensor/film settings, shutter speed, etc.
   camera_body<public><native> := class<computes> {
     @replicated("")
-    # The camera sensor sensitivity to light (ISO value, unitless).
+    # The camera sensor sensitivity to light (ISO value, unitless). Only affects
+    # exposure while the camera state's `PhysicalCameraWeight` is above `0.5`.
     ISO<public><native>: float = external {}
 
     @replicated("")
@@ -4745,12 +5446,13 @@ SceneGraph<public> := module {
     SensorWidthMillimeters<public><native>: float = external {}
 
     @replicated("")
-    # Camera shutter speed, in seconds.
+    # Camera shutter speed, as the time in seconds the shutter stays open for
+    # each frame. Only affects exposure while the camera state's
+    # `PhysicalCameraWeight` is above `0.5`.
     ShutterSpeed<public><native>: float = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Represents the physical body, lens of the camera and other cinematographic
   # qualities, such as sensor size, aspect ratio lock/constraint, focal length,
   # focus distance, post-process settings, etc.
@@ -4759,7 +5461,6 @@ SceneGraph<public> := module {
 
     @editable
     @replicated("")
-    @experimental
     # Camera modifiers allow the behavior of a camera to be modified with
     # custom logic.
     # A camera modifier has an Evaluate function that takes in the current state
@@ -4767,7 +5468,6 @@ SceneGraph<public> := module {
     # returns the desired output camera state
     CameraModifiers<public><native>: modifier_stack(camera_state) = external {}
 
-    @experimental
     # Get transition to use when entering this camera mode from `SourceCamera`.
     # Only used if `GetExitTransition` of `SourceCamera` fails.
     # Fails if this camera does not provide an enter transition, in which case
@@ -4779,12 +5479,10 @@ SceneGraph<public> := module {
       SourceCamera: camera_component
     )<transacts><decides>: camera_transition = external {}
 
-    @experimental
     GetEnterTransition_Internal<epic_internal><native_callable>(
       SourceCamera: camera_component
     )<transacts><decides>: camera_transition = external {}
 
-    @experimental
     # Get transition to use when exiting this camera mode to transition to
     # `DestinationCamera`. `GetExitTransition` of the outgoing
     # `camera_component` will always take precedence over the
@@ -4802,21 +5500,18 @@ SceneGraph<public> := module {
 
     @editable
     @replicated("")
-    @experimental
     # Optionally override the far clipping plane distance, in centimeters. If
-    # value is `Inf` then use the default settings.
-    var FarClippingPlaneDistance<public><native>: float = external {}
+    # not set then use the default settings.
+    var FarClippingPlaneDistance<epic_internal><native>: ?float = external {}
 
     @editable
     @replicated("")
-    @experimental
     # Optionally override the near clipping plane distance, in centimeters. If
-    # value is <= `0.0` then use the default settings.
-    var NearClippingPlaneDistance<public><native>: float = external {}
+    # not set then use the default settings.
+    var NearClippingPlaneDistance<public><native>: ?float = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   @hide_in_editor
   camera_component_impl_modifier<epic_internal><native> := class(camera_modifier) {
     Evaluate<override>(InValue: camera_state)<reads>: camera_state = external {}
@@ -4825,29 +5520,23 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   camera_director_camera_entry<epic_internal><native> := class<epic_internal>(cancelable) {
-    @experimental
     @replicated("")
     CameraComponent<public><native>: camera_component
 
     Cancel<native><override>()<transacts>: void
 
-    @experimental
     @replicated("")
     DirectorComponent<public><native>: camera_director_component
 
-    @experimental
     @replicated("")
     Priority<public><native>: rational
 
-    @experimental
     @replicated("")
     var Transition<public><native>: camera_transition = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Responsible for selecting a camera and blending when the active
   # camera changes.
   # The execution of the camera director is split into multiple layers.
@@ -4864,7 +5553,7 @@ SceneGraph<public> := module {
   #    of the camera system.
   #  * The Presentation layer - These modifiers run on the accumulated result of
   #    the PreCamera, Main layer and Post-Camera layers. Intended for cosmetic
-  #    effects like camera shake, that don't affect gameplay. '
+  #    effects like camera shake, that don't affect gameplay.
   #
   # Since a camera_director_component is a camera_component, camera directors
   # can be nested.
@@ -4872,13 +5561,22 @@ SceneGraph<public> := module {
   # active camera system will be evaluated in order.
   # The entire Pre-Camera layer of all directors will evaluate, starting with
   # the outermost director.
-  # The active camera of the innermost director will then evaluate, followed by
-  # any modifiers on the Main layer of the camera_director_component (the
-  # CameraModifiers modifier stack we inherit from camera_component).
+  # The active camera of the innermost director will then evaluate.
   # The entire Post-Camera layer of all directors will evaluate, starting with
   # the outermost director.
   # The entire Presentation layer of all directors will evaluate, starting with
   # the outermost director.
+  #
+  # The CameraModifiers modifier stack that a camera_director_component inherits
+  # from camera_component never runs on the cameras added to the director.
+  # It only defines the camera that a nested director shows while it has no
+  # active camera. That camera starts from the global transform of the
+  # director's entity.
+  # A director that isn't nested, such as a player's own director, returns
+  # control to the game's own camera when it has no cameras, so its
+  # CameraModifiers have no effect.
+  # To apply modifiers to every camera a director shows, add them to
+  # PostCameraModifiers or PresentationCameraModifiers instead.
   camera_director_component<public><native> := class<final_super>(camera_component) {
     # Add a camera to the director. The camera with the highest priority will be
     # chosen to be the active camera.
@@ -4892,15 +5590,12 @@ SceneGraph<public> := module {
     AddCamera<public><native>(Camera: camera_component, Priority: rational)<transacts><decides>: cancelable
 
     @available { MinUploadedAtFNVersion := 4230 }
-    @experimental
     AddPostCameraLayerModifier<epic_internal><native_callable>(Modifier: camera_modifier): cancelable = external {}
 
     @available { MinUploadedAtFNVersion := 4230 }
-    @experimental
     AddPreCameraLayerModifier<epic_internal><native_callable>(Modifier: camera_modifier): cancelable = external {}
 
     @available { MinUploadedAtFNVersion := 4230 }
-    @experimental
     AddPresentationLayerModifier<epic_internal><native_callable>(Modifier: camera_modifier): cancelable = external {}
 
     # Returns the current camera transform if available.
@@ -4908,7 +5603,6 @@ SceneGraph<public> := module {
 
     @editable
     @replicated("")
-    @experimental
     @available { MinUploadedAtFNVersion := 4230 }
     # Modifier stack containing modifiers that should run after the Pre-Camera
     # and Main layers (the active camera_component) have been evaluated.
@@ -4922,7 +5616,6 @@ SceneGraph<public> := module {
 
     @editable
     @replicated("")
-    @experimental
     @available { MinUploadedAtFNVersion := 4230 }
     # Modifier stack containing modifiers that should run on the Pre-Camera
     # layer before any camera_components are evaluated.
@@ -4932,7 +5625,6 @@ SceneGraph<public> := module {
 
     @editable
     @replicated("")
-    @experimental
     @available { MinUploadedAtFNVersion := 4230 }
     # Modifier stack containing modifiers that should run after the Pre-Camera,
     # Main and Post-Camera layers.
@@ -4945,13 +5637,11 @@ SceneGraph<public> := module {
     PresentationCameraModifiers<public><native>: modifier_stack(camera_state) = external {}
 
     @replicated("")
-    @experimental
     @available { MinUploadedAtFNVersion := 4230 }
     var ShouldUseCameraLocationAsAudioListenerPosition<epic_internal><native>: logic = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Camera lens settings
   camera_lens<public><native> := class<computes> {
     @replicated("")
@@ -4967,8 +5657,9 @@ SceneGraph<public> := module {
     FocalLengthMillimeters<public><native>: float = external {}
 
     @replicated("")
-    # Focus distance in centimeters.
-    FocusDistance<epic_internal><native>: ?float = external {}
+    # Focus distance in centimeters. If not set, then depth of field will
+    # be disabled
+    FocusDistance<public><native>: ?float = external {}
 
     @replicated("")
     # Squeeze factor for anamorphic lenses.
@@ -4976,18 +5667,15 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   @hide_in_editor
   # Configurable blend between two camera modes.
   camera_mode_blend<public><native> := class<concrete> {}
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Linear blend between camera modes.
   camera_mode_blend_linear<public><native> := class<concrete>(camera_mode_blend) {}
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Camera mode blend that attempts to orbit around the camera's pivot point.
   camera_mode_blend_orbit<public><native> := class<concrete>(camera_mode_blend) {
     @replicated("")
@@ -4997,37 +5685,30 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Instantly snap to target mode.
   camera_mode_blend_pop<public><native> := class<concrete>(camera_mode_blend) {}
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Camera mode blend that uses the smootherstep function to blend between the
   # two camera modes.
   camera_mode_blend_smootherstep<public><native> := class<concrete>(camera_mode_blend) {}
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Camera mode blend that uses the smoothstep function to blend between the two
   # camera modes.
   camera_mode_blend_smoothstep<public><native> := class<concrete>(camera_mode_blend) {}
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Base class for objects that can modify the output state of a camera.
   camera_modifier<public><native> := class(modifier(camera_state)) {
     Evaluate<override><native_callable>(InValue: camera_state)<reads>: camera_state = external {}
 
-    @experimental
     NativeCameraRigAsset<epic_internal><native>: camera_rig_asset = external {}
 
-    @experimental
     Tick<epic_internal><native_callable>(DeltaTime: float)<transacts>: void = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Modifier stack for camera state.
   camera_modifier_stack<public><native> := class(modifier_stack(camera_state)) {
     # Returns a camera_state which is the input evaluated against each modifier
@@ -5046,7 +5727,6 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Describes the projection mode of a camera: Perspective, or Orthographic.
   camera_projection_mode<public><native> := enum<open> {
     # Orthographic projection, where objects appear the same size regardless of
@@ -5061,57 +5741,47 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Represents the entire state of a camera. It is used by the camera modifier
   # API to allow modification of the output state of a camera.
   camera_state<public><native> := class<final><computes> {
-    @experimental
     @replicated("")
     # Physical camera body settings.
     Body<public><native>: camera_body = external {}
 
-    @experimental
     @replicated("")
-    # Far clipping plane distance override, in centimeters. If value is `Inf`
-    # then use the default settings.
-    FarClippingPlaneDistance<public><native>: float = external {}
+    # Far clipping plane distance override, in centimeters. If not set then use
+    # the default settings.
+    FarClippingPlaneDistance<epic_internal><native>: ?float = external {}
 
-    @experimental
     @replicated("")
     # Physical camera lens settings.
     Lens<public><native>: camera_lens = external {}
 
-    @experimental
     @replicated("")
-    # Near clipping plane distance override, in centimeters. If value is
-    # <= `0.0` then use the default settings.
-    NearClippingPlaneDistance<public><native>: float = external {}
+    # Near clipping plane distance override, in centimeters. If not set then use
+    # the default settings.
+    NearClippingPlaneDistance<public><native>: ?float = external {}
 
-    @experimental
     @replicated("")
     # Determines how wide the camera projects in orthographic mode, in
     # centimeters - Used only if projection mode is orthographic.
     OrthographicProjectionWidth<public><native>: float = external {}
 
-    @experimental
     @replicated("")
     # How much to apply physical camera settings, from `0.0` (not applied) to
     # `1.0` (fully applied). Values outside this range are clamped.
     PhysicalCameraWeight<public><native>: float = external {}
 
-    @experimental
     @replicated("")
     # Projection mode - perspective or orthographic.
     ProjectionMode<public><native>: camera_projection_mode = external {}
 
-    @experimental
     @replicated("")
     # Render location of the camera. This render location can be modified by
     # camera directions (like camera shakes), without modifying the physical
     # location of any camera entity.
     RenderLocation<public><native>: (/Verse.org/SpatialMath:)vector3
 
-    @experimental
     @replicated("")
     # Render rotation of the camera. This render rotation can be modified by
     # camera directions (like camera shakes), without modifying the physical
@@ -5120,7 +5790,6 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Controls how a camera mode transitions to another.
   camera_transition<public><native> := class<concrete> {
     @editable
@@ -5140,7 +5809,6 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Controls the initial orientation of the incoming camera when a
   # `camera_transition` starts.
   camera_transition_initial_orientation<public><native> := enum<open> {
@@ -5172,15 +5840,15 @@ SceneGraph<public> := module {
     Cancelable<epic_internal>: cancelable
   }
 
+  using { /UnrealEngine.com/Temporary/UI }
   using { /Verse.org/Restricted }
+  # Verse path: /Verse.org/SceneGraph
   # A `capsule_light_component` emits light in all directions into the scene
   # from a capsule shaped source with a specified radius and length. A radius
   # and length of 0 makes it a point light. You can use these to simulate any
   # kind of light sources that emit in all directions and need an elongated
   # source shape, such as a long light bulb.
   capsule_light_component<public><native> := class<final>(light_component) {
-    OnAddedToSceneInternal<native><override>(): void
-
     # The bounds of the light's visible influence. This clamping of the light's
     # influence is not physically correct but very important for performance,
     # larger lights cost more. The light falloff is based on Inverse Square law.
@@ -6071,8 +6739,16 @@ SceneGraph<public> := module {
   #   Keeping logic and data in components allows you to restructure your
   #   prefabs throughout production of your experience, without needing to
   #   massively refactor your class structure.
-  entity<public><native> := class<concrete><unique><transacts><castable>(diagnosable, has_tags) {
+  entity<public><native> := class<concrete><unique><transacts><castable>(
+    diagnosable,
+    has_tags,
+    @available { MinUploadedAtFNVersion := 4400 }
+    origin
+  ) {
     # Adds the provided components to the entity.
+    #   * A component should only be added to the entity it was constructed
+    #     with. Adding it to a different entity is not supported and should not
+    #     be relied upon.
     #   * If a component is not allowed to be added to this entity it
     #     is skipped.
     #   Note: When called during the AddedToScene or BeginSimulation phase, it
@@ -6138,6 +6814,11 @@ SceneGraph<public> := module {
     #   * Method fails if there is currently no parent entity.
     GetParent<public><final><native>()<decides><reads>: entity
 
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the global transform of this entity so that it can be used
+    # directly as the origin of another entity. See `transform_component`.
+    GetTransform<override>()<transacts>: (/Verse.org/SpatialMath:)transform = external {}
+
     # Removes all tag instances of type `tag_type`, succeeds if at least one
     # instance was removed, fails otherwise.
     RemoveAllTags<final><override><native>(tag_type: castable_subtype(tag))<transacts><decides>: void
@@ -6188,7 +6869,7 @@ SceneGraph<public> := module {
 
   # class to provide alternative origin to the 'transform_component' as
   # an entity
-  entity_origin<public><native> := class<final>(origin) {
+  entity_origin<public><native> := class<final>(origin, origin_proxy) {
     @editable
     @replicated("RepNotify")
     Entity<public><native>: entity
@@ -6196,14 +6877,19 @@ SceneGraph<public> := module {
     GetTransform<override>()<transacts>: (/Verse.org/SpatialMath:)transform = external {}
 
     OnRep_Entity<epic_internal><native>(): void
-
-    OnRep_EntityOriginTransform<epic_internal><native>(): void
-
-    @replicated("RepNotify")
-    @transient
-    var EntityOriginTransform<epic_internal><native>: (/Verse.org/SpatialMath:)transform = external {}
   }
 
+  # Internal class for entity based origin replication
+  entity_origin_proxy<epic_internal><native> := class<final>(origin, origin_proxy) {
+    @replicated("RepNotify")
+    Entity<epic_internal><native>: entity
+
+    GetTransform<override>()<transacts>: (/Verse.org/SpatialMath:)transform = external {}
+
+    OnRep_Entity<epic_internal><native>(): void
+  }
+
+  @predicts_compatible
   # Reference type to editor defined prefab. Only generated digest code should
   # reference this type.
   entity_prefab<public><native> := class<epic_internal><computes>(asset) {}
@@ -6246,6 +6932,7 @@ SceneGraph<public> := module {
     Subscribe<native><override>(Callback: type { _(): void })<transacts>: cancelable
   }
 
+  @predicts_compatible
   # Users to subscribe to, or await on, a DeltaTime based callback from one of
   # the phases in a component's `TickEvents` object.
   execution_listenable<public><native> := class<epic_internal>(listenable(float)) {
@@ -6629,6 +7316,7 @@ SceneGraph<public> := module {
 
     var Icon<override>: texture = external {}
 
+    @validator_ignore_access_specifiers
     var<private> HasChangedFields<epic_internal><native>: logic = external {}
   }
 
@@ -6869,7 +7557,7 @@ SceneGraph<public> := module {
   @hide_in_editor
   # Epic internal-only `camera_modifier` class that is free of the restrictions
   # temporarily in place on `camera_modifier` until we have full
-  # `<predicts>` support.
+  # prediction support.
   internal_camera_modifier<epic_internal><native> := class(camera_modifier) {}
 
   @available { MinUploadedAtFNVersion := 4000 }
@@ -6897,34 +7585,34 @@ SceneGraph<public> := module {
   #   * `rect_light_component`
   #   * `spot_light_component`
   light_component<public><native> := class<epic_internal><final_super><abstract>(component, enableable) {
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether the light affects global illumination, when ray-traced global
     # illumination is enabled
     AffectGlobalIllumination<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # After exposure is applied, scene color brightness larger than the max
     # brightness will be rescaled down to the max brightness
     BloomMaxBrightness<epic_internal><native>: float = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Scales the additive color
     BloomScale<epic_internal><native>: float = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Scene color must be larger than this to create bloom in the light shafts
     BloomThreshold<epic_internal><native>: float = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Multiplies against scene color to create the bloom color
     BloomTint<epic_internal><native>: color = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether the light shadows volumetric fog
     CastVolumetricShadow<epic_internal><native>: logic = external {}
@@ -6935,35 +7623,40 @@ SceneGraph<public> := module {
     # Enables rendering of this light.
     Enable<native><override>(): void
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether to render light shaft bloom from this light
     EnableLightShaftBloom<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether to enable lighting on the default channel for all primitives
     # and lights
     EnableLightingChannel0<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether to enable lighting on the first custom channel
     EnableLightingChannel1<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether to enable lighting on the second custom channel
     EnableLightingChannel2<epic_internal><native>: logic = external {}
 
-    @editable_slider(float) { EpicOnly := true; MinValue := option { 0.000000 }; MaxValue := option { 10.000000 } }
+    @editable_slider(float) {
+      EpicOnly := true;
+      EditorIgnoreAccessSpecifiers := true;
+      MinValue := option { 0.000000 };
+      MaxValue := option { 10.000000 }
+    }
     @display_name("IES Intensity Scale")
     @category("Epic Internal")
     # Global scale for IES brightness contribution. Only available when "Use IES
     # Intensity" is selected, and a valid IES profile texture is set.
     IESIntensityScale<epic_internal><native>: float = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @display_name("IES Profile Texture")
     @category("Epic Internal")
     # If true, take light brightness from IES profile texture. If false, use the
@@ -6971,7 +7664,12 @@ SceneGraph<public> := module {
     # masking. Will be disabled if a valid IES profile texture is not supplied.
     IESProfileTexture<epic_internal><native>: ?texture = external {}
 
-    @editable_slider(float) { EpicOnly := true; MinValue := option { 0.000000 }; MaxValue := option { 6.000000 } }
+    @editable_slider(float) {
+      EpicOnly := true;
+      EditorIgnoreAccessSpecifiers := true;
+      MinValue := option { 0.000000 };
+      MaxValue := option { 6.000000 }
+    }
     @category("Epic Internal")
     # Scales the indirect lighting contribution from this light
     IndirectLightingIntensity<epic_internal><native>: float = external {}
@@ -6979,24 +7677,29 @@ SceneGraph<public> := module {
     # Succeeds if the component is enabled, fails if it's disabled.
     IsEnabled<native><override>()<transacts><decides>: void
 
-    @editable_slider(float) { EpicOnly := true; MinValue := option { 0.000000 }; MaxValue := option { 1.000000 } }
+    @editable_slider(float) {
+      EpicOnly := true;
+      EditorIgnoreAccessSpecifiers := true;
+      MinValue := option { 0.000000 };
+      MaxValue := option { 1.000000 }
+    }
     @category("Epic Internal")
     # Brightness factor applied to the light when the light function is
     # specified but disabled
     LightFunctionDisabledBrightness<epic_internal><native>: float = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Distance, in centimeters, at which the light function should be completely
     # faded to the configured disabled brightness
     LightFunctionFadeDistance<epic_internal><native>: float = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # The light function material to be applied to this light
     LightFunctionMaterial<epic_internal><native>: ?material = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Scales the light function projection. X and Y scale in the directions
     # perpendicular to the light's direction, Z scales along the
@@ -7011,7 +7714,7 @@ SceneGraph<public> := module {
 
     OnUninitializingInternal<native><override>(): void
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @display_name("Use IES Intensity")
     @category("Epic Internal")
     # If true, take light brightness from IES profile texture. If false, use the
@@ -7019,7 +7722,12 @@ SceneGraph<public> := module {
     # masking. Will be disabled if a valid IES profile texture is not supplied.
     UseIESIntensity<epic_internal><native>: logic = external {}
 
-    @editable_slider(float) { EpicOnly := true; MinValue := option { 0.000000 }; MaxValue := option { 4.000000 } }
+    @editable_slider(float) {
+      EpicOnly := true;
+      EditorIgnoreAccessSpecifiers := true;
+      MinValue := option { 0.000000 };
+      MaxValue := option { 4.000000 }
+    }
     @category("Epic Internal")
     # Intensity of the volumetric scattering from this light
     VolumetricScatteringIntensity<epic_internal><native>: float = external {}
@@ -7107,6 +7815,8 @@ SceneGraph<public> := module {
     # Returns the bounded box of this component, in local space.
     GetBoundedLocalBox<override><native>()<reads>: bounded_box
 
+    GetBoundedLocalBoxPredicts<epic_internal><native>()<reads>: bounded_box
+
     # Get an array of the materials assigned to this mesh's slots.
     GetMaterials<epic_internal><native>()<transacts>: generator(material)
 
@@ -7115,12 +7825,17 @@ SceneGraph<public> := module {
     # Get mesh_part's on this mesh_component.
     GetMeshParts<epic_internal><native>()<transacts>: []mesh_part
 
+    @available { MinUploadedAtFNVersion := 4110 }
+    @experimental
+    GetMeshPartsPredicts<epic_internal><native>()<transacts>: []mesh_part
+
     @experimental
     GetRigidBody<epic_internal><native>()<transacts>: rigid_body
 
     # Succeeds if the component is enabled, fails if it's disabled.
     IsEnabled<native><override>()<transacts><decides>: void
 
+    @validator_ignore_access_specifiers
     # The `mesh` to be rendered by this `mesh_component`.
     Mesh<epic_internal><native>: mesh = external {}
 
@@ -7138,27 +7853,27 @@ SceneGraph<public> := module {
 
     OnUninitializingInternal<native><override>(): void
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Controls whether the mesh should influence indirect lighting.
     var AffectDynamicIndirectLighting<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Controls whether the mesh should affect indirect lighting when hidden.
     var AffectIndirectLightingWhileHidden<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether this component should be affected by lighting in channel 0.
     var AffectedByLightingChannel0<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether this component should be affected by lighting in channel 1.
     var AffectedByLightingChannel1<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether this component should be affected by lighting in channel 2.
     var AffectedByLightingChannel2<epic_internal><native>: logic = external {}
@@ -7169,34 +7884,34 @@ SceneGraph<public> := module {
     # value is not replicated.
     var CanAffectNavigation<public>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether this component should cast contact shadows.
     var CastContactShadow<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # When enabled, the component will be rendering into the far shadow cascades
     # (only for directional lights).
     var CastFarShadow<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # If true, the mesh will cast shadows even if HiddenInGame is true.
     var CastHiddenShadow<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether this component should create a per-object shadow that gives higher
     # effective shadow resolution.
     var CastInsetShadow<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Controls whether this mesh should cast a shadow or not.
     var CastShadow<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether this mesh should cast dynamic shadows as if it were a two
     # sided material.
@@ -7213,7 +7928,7 @@ SceneGraph<public> := module {
     # r.CustomDepth == 3).
     var CustomDepthStencilValue<epic_internal><native>: int = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     @experimental
     # Minimum scalability `r.DetailMode` tier required to render this mesh. If
@@ -7222,13 +7937,13 @@ SceneGraph<public> := module {
     # settings change.
     var DetailMode<epic_internal><native>: detail_mode = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     @experimental
     # Whether to hide this mesh in game, if the mesh is Visible.
     var HiddenInGame<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     @experimental
     # When enabled this mesh will never be culled by distance.
@@ -7238,7 +7953,7 @@ SceneGraph<public> := module {
     # will also disable EntityEnteredEvent/EntityExitedEvent.
     var Queryable<public>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     @experimental
     # Whether this mesh should allow decals.
@@ -7250,7 +7965,7 @@ SceneGraph<public> := module {
     # outlines and other stencil-based effects).
     var RenderCustomDepth<epic_internal><native>: logic = external {}
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Controls the sort priority of this mesh if it is translucent.
     var TranslucencySortPriority<epic_internal><native>: int = external {}
@@ -7259,6 +7974,13 @@ SceneGraph<public> := module {
     var Visible<public>: logic = external {}
 
     @editable { EpicOnly := true }
+    @category("Epic Internal")
+    # If true, this component will be visible in hardware ray tracing effects
+    # (ray traced reflections, shadows, hardware Lumen and the path tracer).
+    # Software Lumen and screen space effects ignore this flag
+    var VisibleInRayTracing<epic_internal><native>: logic = external {}
+
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # If true, this component will be visible in ray traced reflections. Screen
     # space traces will ignore this flag, as they directly sample SceneColor
@@ -7333,6 +8055,66 @@ SceneGraph<public> := module {
     NextValue<native><override>()<transacts><decides>: entity
   }
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  # A component that lets its entity be occupied by one other entity, and
+  # possessed by that occupant's agent.
+  occupancy_component<public><native> := class<final_super>(possessable_component, enableable) {
+    # Reports whether this component can be occupied, i.e. not disabled or
+    # already occupied.
+    CanOccupy<public>(NewOccupant: entity)<decides><reads>: void = external {}
+
+    # Commits NewOccupant into this component; on failure Occupant is
+    # left untouched.
+    CommitOccupy<epic_internal><native_callable>(NewOccupant: entity)<transacts><decides>: void = external {}
+
+    # Releases FormerOccupant from this component
+    CommitVacate<epic_internal><native_callable>(FormerOccupant: entity)<transacts>: void = external {}
+
+    # Disable this. A disabled occupancy_component cannot be occupied; an
+    # existing occupant is left alone.
+    Disable<native><override>(): void
+
+    # Enable this, allowing it to be occupied.
+    Enable<native><override>(): void
+
+    # Fires when this is enabled or disabled.
+    EnabledChangedEvent<epic_internal><final><native>: listenable(occupancy_component) = external {}
+
+    # Succeeds if this can take an occupant right now: enabled and unoccupied.
+    # This is the rule an
+    #  occupancy search uses to pick a candidate and to decide whether to offer
+    #  a prompt.
+    IsAvailable<epic_internal>()<transacts><decides>: void = external {}
+
+    # Succeeds if this is enabled, fails if it's disabled.
+    IsEnabled<native><override>()<transacts><decides>: void
+
+    # Fires when an occupant takes this. Payload is (this component, the
+    # occupant entity).
+    OccupiedEvent<public><final><native>: listenable(tuple(occupancy_component, entity)) = external {}
+
+    # Occupies this with NewOccupant. Fails if this this component is disabled,
+    # already occupied.
+    Occupy<public><final>(NewOccupant: entity)<transacts><decides>: void = external {}
+
+    # Clear the occupant. No-op when unoccupied.
+    Vacate<public><final>()<transacts>: void = external {}
+
+    # Fires when an occupant leaves. Payload is (this component, the former
+    # occupant entity).
+    VacatedEvent<public><final><native>: listenable(tuple(occupancy_component, entity)) = external {}
+
+    @editable {}
+    @category("Occupancy")
+    @replicated("RepNotify")
+    # Whether this can be occupied. A disabled occupancy_component is skipped by
+    # occupancy searches.
+    var Enabled<epic_internal><native>: logic = external {}
+
+    # The entity currently occupying this component.
+    var<private> Occupant<public><final><native>: ?entity = external {}
+  }
+
   @available { MinUploadedAtFNVersion := 4300 }
   @experimental
   @hide_in_editor
@@ -7363,20 +8145,31 @@ SceneGraph<public> := module {
     GetTransform<public><native_callable>()<transacts>: (/Verse.org/SpatialMath:)transform
   }
 
+  # Internal class for origin replication.
+  origin_proxy<epic_internal><native> := class<epic_internal> {
+    OnRep_FallbackTransform<epic_internal><native>(): void
+
+    @replicated("RepNotify")
+    @transient
+    var FallbackTransform<epic_internal><native>: (/Verse.org/SpatialMath:)transform = external {}
+  }
+
+  # Interface to provide an origin_proxy
+  origin_proxy_provider<epic_internal><native> := interface<epic_internal> {
+    GetOrCreateOriginProxy<epic_internal><native_callable>(Follower: entity)<transacts>: origin_proxy
+  }
+
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Simple orthographic camera.
   orthographic_camera_component<public><native> := class<final_super>(camera_component) {
     @editable
     @replicated("")
-    @experimental
     # Determines how wide the camera projects in orthographic mode,
     # in centimeters
     var OrthographicProjectionWidth<public><native>: float = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   @hide_in_editor
   orthographic_camera_component_impl_modifier<epic_internal><native> := class<final>(camera_component_impl_modifier) {
     NativeEvaluate<override><native>(InValue: camera_state)<reads>: camera_state
@@ -7453,6 +8246,9 @@ SceneGraph<public> := module {
     # Succeeds if the component is enabled, fails if it’s disabled.
     IsEnabled<override><native>()<transacts><decides>: void
 
+    @validator_ignore_access_specifiers
+    LoopsInternal<epic_internal><native>: logic = external {}
+
     OnAddedToSceneInternal<native><override>(): void
 
     OnBeginSimulationInternal<native><override>(): void
@@ -7465,6 +8261,7 @@ SceneGraph<public> := module {
 
     OnUninitializingInternal<native><override>(): void
 
+    @validator_ignore_access_specifiers
     ParticleSystem<epic_internal><native>: particle_system = external {}
 
     Play<public><native>(): void
@@ -7497,7 +8294,7 @@ SceneGraph<public> := module {
 
     SetVariableArrayVec2<epic_internal><native>(
       PropertyName: string,
-      Values: []vector2,
+      Values: [](/UnrealEngine.com/Temporary/UI:)vector2,
       MarkDirty: logic
     )<transacts>: void
 
@@ -7531,7 +8328,11 @@ SceneGraph<public> := module {
 
     SetVariableTexture<epic_internal><native>(PropertyName: string, Value: ?texture, MarkDirty: logic)<transacts>: void
 
-    SetVariableVec2<epic_internal><native>(PropertyName: string, Value: vector2, MarkDirty: logic)<transacts>: void
+    SetVariableVec2<epic_internal><native>(
+      PropertyName: string,
+      Value: (/UnrealEngine.com/Temporary/UI:)vector2,
+      MarkDirty: logic
+    )<transacts>: void
 
     SetVariableVec3<epic_internal><native>(
       PropertyName: string,
@@ -7541,7 +8342,7 @@ SceneGraph<public> := module {
 
     Stop<public><native>(): void
 
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Should the niagara component tick pre (default) or post physics?
     TickPostPhysicsInternal<epic_internal><native>: logic = external {}
@@ -7560,12 +8361,10 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Simple perspective camera.
   perspective_camera_component<public><native> := class<final_super>(camera_component) {
     @editable
     @replicated("")
-    @experimental
     @units("Radians")
     # Horizontal field of view in radians, specified for an aspect ratio of
     # 16:9. This is then used to calculate an effective horizontal field of view
@@ -7579,14 +8378,12 @@ SceneGraph<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   @hide_in_editor
   perspective_camera_component_impl_modifier<epic_internal><native> := class<final>(camera_component_impl_modifier) {
     NativeEvaluate<override><native>(InValue: camera_state)<reads>: camera_state
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   # Camera that is physically based, determining its view properties in a manner
   # more consistent with a physical camera
   physical_camera_component<public><native> := class<final_super>(camera_component) {
@@ -7594,19 +8391,16 @@ SceneGraph<public> := module {
 
     OnUninitializingInternal<native><override>(): void
 
-    @experimental
     # Camera’s body settings.
     #  This contains sensor settings, e.g. film or digital camera sensor,
     #  shutter speed, etc
     var Body<public>: camera_body = external {}
 
-    @experimental
     # Lens of the camera
     var Lens<public>: camera_lens = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4110 }
-  @experimental
   @hide_in_editor
   physical_camera_component_impl_modifier<epic_internal><native> := class<final>(camera_component_impl_modifier) {
     NativeEvaluate<override><native>(InValue: camera_state)<reads>: camera_state
@@ -7752,6 +8546,7 @@ SceneGraph<public> := module {
       AgentChangedResult: agent_changed_result
     )<transacts>: void
 
+    @replicated("")
     # Which agent is this entity currently possessed by.
     var<private> Agent<public><final><native>: ?agent = external {}
   }
@@ -7826,6 +8621,7 @@ SceneGraph<public> := module {
     # The rarity of this entity. An entity can have only one rarity.
     var Rarity<public>: rarity = external {}
 
+    @validator_ignore_access_specifiers
     var<private> HasChangedFields<epic_internal><native>: logic = external {}
   }
 
@@ -7839,8 +8635,6 @@ SceneGraph<public> := module {
 
     # Returns the bounded box of this component, in local space.
     GetBoundedLocalBox<override><native>()<reads>: bounded_box
-
-    OnAddedToSceneInternal<native><override>(): void
 
     # The bounds of the light's visible influence, in centimeters. This clamping
     # of the light's influence is not physically correct but very important for
@@ -7877,7 +8671,7 @@ SceneGraph<public> := module {
 
   replication_component<epic_internal><native> := class<final_super>(component) {
     @category("Epic Internal")
-    @editable
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     # Internal only - Flag to make this entity always relevant for replication
     # to clients
     AlwaysRelevant<epic_internal><native>: logic = external {}
@@ -7885,7 +8679,7 @@ SceneGraph<public> := module {
     ClearNetCullDistanceOverride<epic_internal><native>()<transacts>: void
 
     @category("Epic Internal")
-    @editable
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     # Internal only - Flag to enable or disable replication
     EnableReplication<epic_internal><native>: logic = external {}
 
@@ -8106,11 +8900,15 @@ SceneGraph<public> := module {
     # Enable the sound component.
     Enable<override><native>(): void
 
+    @validator_ignore_access_specifiers
     # The path to the sound asset
     InternalMetaSoundAssetPath<epic_internal><native>: metasound = external {}
 
     # Succeeds if the sound component is enabled, fails if it is disabled.
     IsEnabled<override><native>()<transacts><decides>: void
+
+    @validator_ignore_access_specifiers
+    LoopsInternal<epic_internal><native>: logic = external {}
 
     OnAddedToSceneInternal<native><override>(): void
 
@@ -8150,15 +8948,18 @@ SceneGraph<public> := module {
     # Returns the bounded box of this component, in local space.
     GetBoundedLocalBox<override><native>()<reads>: bounded_box
 
-    @editable_slider(float) { EpicOnly := true; MinValue := option { 2.000000 }; MaxValue := option { 16.000000 } }
+    @editable_slider(float) {
+      EpicOnly := true;
+      EditorIgnoreAccessSpecifiers := true;
+      MinValue := option { 2.000000 };
+      MaxValue := option { 16.000000 }
+    }
     @category("Epic Internal")
     # Controls the radial falloff of the light when UseInverseSquaredFalloff
     # is disabled
     LightFalloffExponent<epic_internal><native>: float = external {}
 
-    OnAddedToSceneInternal<native><override>(): void
-
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether to use physically based inverse squared distance falloff
     UseInverseSquaredFalloff<epic_internal><native>: logic = external {}
@@ -8197,15 +8998,18 @@ SceneGraph<public> := module {
     # Returns the bounded box of this component, in local space.
     GetBoundedLocalBox<override><native>()<reads>: bounded_box
 
-    @editable_slider(float) { EpicOnly := true; MinValue := option { 2.000000 }; MaxValue := option { 16.000000 } }
+    @editable_slider(float) {
+      EpicOnly := true;
+      EditorIgnoreAccessSpecifiers := true;
+      MinValue := option { 2.000000 };
+      MaxValue := option { 16.000000 }
+    }
     @category("Epic Internal")
     # Controls the radial falloff of the light when UseInverseSquaredFalloff
     # is disabled
     LightFalloffExponent<epic_internal><native>: float = external {}
 
-    OnAddedToSceneInternal<native><override>(): void
-
-    @editable { EpicOnly := true }
+    @editable { EpicOnly := true; EditorIgnoreAccessSpecifiers := true }
     @category("Epic Internal")
     # Whether to use physically based inverse squared distance falloff
     UseInverseSquaredFalloff<epic_internal><native>: logic = external {}
@@ -8280,6 +9084,7 @@ SceneGraph<public> := module {
 
     Split<public><native_callable>(Amount: int)<transacts><decides>: entity
 
+    @validator_ignore_access_specifiers
     var<private> HasChangedFields<epic_internal><native>: logic = external {}
 
     @replicated("RepNotify")
@@ -8363,6 +9168,7 @@ SceneGraph<public> := module {
   }
 
   @experimental
+  @deprecated { Message := "Use /Verse.org/SceneGraph/UI instead." }
   # Used to render a string at the location of this entity.
   #
   # Dependencies:
@@ -8427,11 +9233,13 @@ SceneGraph<public> := module {
     StartPhysics<epic_internal><native>: execution_listenable = external {}
   }
 
-  # Implemented by components that want to place the entity transform somewhere
-  # other than the actor transform mirrored by a transform_component_bridge.
-  transform_bridge_offset_interface<epic_internal><native> := interface<epic_internal> {
-    # Returns where the entity transform sits relative to the actor, or false if
-    # this component doesn't pick an origin.
+  # Implemented by entities to select the origin mirrored by a
+  # transform_component_bridge. If the entity doesn't select an origin, the
+  # world's default origin for the actor is used. The selection is read when the
+  # bridge binds and when its capsule is resized.
+  transform_bridge_offset_interface<epic_internal><native> := interface {
+    # Returns where the entity transform sits relative to the actor, or false to
+    # leave the origin unspecified.
     GetTransformOrigin<protected><native_callable>()<reads>: ?transform_bridge_origin
   }
 
@@ -8931,6 +9739,11 @@ Simulation<public> := module {
 
     EditInline<epic_internal>: logic = external {}
 
+    # If true the editor ignores the field's access specifier, including
+    # epic_internal, when deciding whether to show it. Verse code access
+    # is unchanged.
+    EditorIgnoreAccessSpecifiers<epic_internal>: logic = external {}
+
     # If true the property will only be displayed if epic developer
     # permission exist.
     EpicOnly<epic_internal>: logic = external {}
@@ -9146,6 +9959,7 @@ Simulation<public> := module {
     IsActive<public><native>()<decides><reads>: void
   }
 
+  @predicts_compatible
   player_primitive_data_context<epic_internal><native> := class {
     Entity<epic_internal><native>: entity
 
@@ -9158,9 +9972,10 @@ Simulation<public> := module {
     WriteVector4<epic_internal><native>(Index: int, X: float, Y: float, Z: float, W: float): void
   }
 
+  @predicts_compatible
   # This class is used for the per-player primitive data feature on
-  # mesh_components. Users can derive from it and add fields  and access this
-  # user data in callbacks subscribed to ComputePlayerPrimitiveDataEvent.
+  # mesh_components. Users can derive from it  and access this user data in
+  # callbacks subscribed to ComputePlayerPrimitiveDataEvent.
   player_primitive_data_payload<epic_internal><native> := class {
     PredictsTransport<epic_internal>(): void = external {}
 
@@ -9906,74 +10721,6 @@ Timeline<public> := module {
   }
 }
 
-VehicleFramework<public> := module {
-  using { /Verse.org/Native }
-  using { /Verse.org/SceneGraph }
-  using { /Verse.org/Simulation }
-  using { /Verse.org/Temporary/EpicGamesRestricted/Network }
-  # Verse path: /Verse.org/VehicleFramework
-  @available { MinUploadedAtFNVersion := 4400 }
-  # A generic seat (derives possessable_component)
-  seat_component<epic_internal><native> := class<final_super>(possessable_component, enableable) {
-    Disable<native><override>(): void
-
-    Enable<native><override>(): void
-
-    IsEnabled<native><override>()<transacts><decides>: void
-
-    # Fires when this seat is enabled or disabled.
-    SeatEnabledChangedEvent<public><final><native>: listenable(seat_component) = external {}
-
-    @editable {}
-    @category("Seat")
-    @replicated("RepNotify")
-    # Whether this seat can be occupied. A disabled seat is skipped by the entry
-    # seat search.
-    var Enabled<epic_internal><native>: logic = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4400 }
-  # the component that makes an entity a vehicle
-  vehicle_component<epic_internal><native> := class<final_super>(component) {
-    OnAddedToScene<native><override>(): void
-
-    OnBeginSimulation<native><override>(): void
-
-    OnEndSimulation<native><override>(): void
-
-    OnRemovingFromScene<native><override>(): void
-  }
-
-  @available { MinUploadedAtFNVersion := 4400 }
-  # Empty base class for vehicle suspension components. Derive from this instead
-  # of component directly
-  #  so that code can GetComponent[vehicle_suspension_component] to find any
-  #  suspension component regardless of its concrete type.
-  vehicle_suspension_component<epic_internal><native> := class<final_super>(component) {}
-
-  @available { MinUploadedAtFNVersion := 4400 }
-  # Empty base class for vehicle wheel components. Derive from this instead of
-  # component directly so
-  #  that code can GetComponent[vehicle_wheel_component] to find any wheel
-  #  component regardless of its concrete type.
-  vehicle_wheel_component<epic_internal><native> := class<final_super><abstract>(component) {}
-
-  @available { MinUploadedAtFNVersion := 4400 }
-  wheel_position<epic_internal><native> := enum {
-    Front
-
-    FrontLeft
-
-    FrontRight
-
-    Rear
-
-    RearLeft
-
-    RearRight
-  }
-}
-
 # Verse path: /Verse.org
 # Module import path: /Verse.org/Verse
 Verse<public> := module {
@@ -10495,7 +11242,7 @@ Verse<public> := module {
   ToDiagnostic<public><native>(Value: any)<reads>: diagnostic
 
   # Makes a `string` by converting `Character` to UTF-8 from UTF-32.
-  ToString<epic_internal><native>(Character: char32)<computes>: string
+  ToString<epic_internal><native>(Character: char32)<computes><predicts>: string
 
   # Makes a `string` from `Character`.
   ToString<public><native>(Character: char)<computes>: string
@@ -10594,6 +11341,7 @@ Verse<public> := module {
   }
 
   @cpp_name("verse::diagnostic")
+  @predicts_compatible
   # An opaque diagnostic message that only shows up in diagnostic logs. The
   # format of the diagnostic may change at any time without warning and may not
   # be inspected by Verse code.
@@ -10662,6 +11410,7 @@ Verse<public> := module {
   event<public>() := event(tuple())
 
   @cpp_name("verse::event_base_intrnl")
+  @predicts_compatible
   event_base_intrnl<epic_internal><native> := class {}
 
   @cpp_name("verse::invalidatable")
@@ -10705,18 +11454,21 @@ Verse<public> := module {
   localizable_value<epic_internal><native> := class {}
 
   @cpp_name("verse::message")
+  @ignore_constructor_access_specifier
   # A localizable text message.
   message<public><native> := class<epic_internal> {
+    @validator_ignore_access_specifiers
     DefaultText<epic_internal><native>: string = external {}
 
+    @validator_ignore_access_specifiers
     Key<epic_internal><native>: string = external {}
 
+    @validator_ignore_access_specifiers
     Substitutions<epic_internal><native>: [string]localizable_value = external {}
   }
 
   using { /Verse.org/Temporary/EpicGamesRestricted/Network }
   @available { MinUploadedAtFNVersion := 4100 }
-  @experimental
   # Implemented by classes to provide a method for modification evaluation.
   modifier<public><native>(t: type) := interface<computes> {
     Evaluate<public><native_callable>(InValue: t)<reads>: t
@@ -10725,7 +11477,6 @@ Verse<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4100 }
-  @experimental
   # Modifier stacks provide an ordered application of modifiers.
   modifier_stack<public><native>(t: type) := class(modifier(t)) {
     # Add a Modifier to the end of the stack, so it is evaluated after all
@@ -10756,7 +11507,6 @@ Verse<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4100 }
-  @experimental
   modifier_stack_entry<epic_internal><native> := class<epic_internal>(cancelable) {
     Cancel<override>()<transacts>: void = external {}
 
@@ -10861,7 +11611,7 @@ Verse<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @cpp_name("verse::proxy_listenable(payload)")
+  @cpp_name("verse::proxy_listenable")
   # A listenable class that proxies to an inner implementation to
   # prevent casting.
   proxy_listenable<public><native>(payload: type) := class<internal>(listenable(payload)) {
@@ -10949,7 +11699,7 @@ Verse<public> := module {
 
   @cpp_name("verse::subscribable_event_intrnl")
   subscribable_event_intrnl<epic_internal><native>(t: type) := class(event(t), listenable(t)) {
-    Signal<native><override>(Val: t): void
+    Signal<native><override>(Val: t)<predicts>: void
 
     # Registers `Callback` to be invoked each time `Signal` is called.
     # Call `Cancel` on the returned `cancelable` to unregister `Callback`.
@@ -11217,7 +11967,7 @@ VerseExperimental<public> := module {
 }
 
 subscribable_event<epic_internal>(t: type) := class(subscribable_event_intrnl(t)) {
-  Broadcast<epic_internal>(Val: t): void = external {}
+  Broadcast<epic_internal>(Val: t)<predicts>: void = external {}
 
   (/Verse.org/subscribable_event:)subscribable_event_Variance<private>(: t): tuple() = external {}
 

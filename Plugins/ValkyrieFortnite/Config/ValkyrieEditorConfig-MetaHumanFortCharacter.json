@@ -1,0 +1,10 @@
+{
+	"ValkyrieEditorSettings": {
+		"AllowedAssetTypes": {
+			"/Script/MetaHumanFortCharacter.MetaHumanFortCharacter": { "Rules": ["View", "Create"] }
+		},
+		"AllowedClasses": {
+			"/Script/MetaHumanFortCharacter.MetaHumanFortCharacter": { "Visible": true, "Subclasses": "All" }
+		}
+	}
+}

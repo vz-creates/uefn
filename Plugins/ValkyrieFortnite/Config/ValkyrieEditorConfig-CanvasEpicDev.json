@@ -1,0 +1,124 @@
+{
+	"ValkyrieEditorSettings": {
+		"AllowedClasses": {
+			"/Script/CanvasEditor.RerouteDeclarationNode":					{  },
+			"/Script/CanvasEditor.RerouteUsageNode":						{  },
+			"/Script/CanvasCore.CanvasFunctionWrapper":						{  },
+			"/Script/CanvasCore.CanvasMakeBreakStruct":						{  },
+			"/Script/CanvasBasicItems.CanvasPromptTemplate":				{  },
+			"/Script/CanvasBasicItems.CanvasArrayToFan":					{  },
+			"/Script/CanvasBasicItems.CanvasArrayToPins":					{  },
+			"/Script/CanvasBasicItems.CanvasFanToArray":					{  },
+			"/Script/CanvasBasicItems.CanvasFanToPins":						{  },
+			"/Script/CanvasBasicItems.CanvasGather":						{  },
+			"/Script/CanvasBasicItems.CanvasImageGrid":						{  },
+			"/Script/CanvasBasicItems.CanvasImportMarkdown":				{  },
+			"/Script/CanvasBasicItems.CanvasLogMessage":					{  },
+			"/Script/CanvasBasicItems.CanvasMathOpBase":					{ "Subclasses": "All" },
+			"/Script/CanvasBasicItems.CanvasPinsToArray":					{  },
+			"/Script/CanvasBasicItems.CanvasPinsToFan":						{  },
+			"/Script/CanvasBasicItems.CanvasPreview":						{ "Subclasses": "All" },
+			"/Script/CanvasBasicItems.CanvasPrompt":						{  },
+			"/Script/CanvasBasicItems.CanvasRegexExtract":					{  },
+			"/Script/CanvasBasicItems.CanvasStringAppend":					{  },
+			"/Script/CanvasBasicItems.CanvasStringBuilder":					{  },
+			"/Script/CanvasBasicItems.CanvasStringJoin":					{  },
+			"/Script/CanvasBasicItems.CanvasStringSplit":					{  },
+			"/Script/CanvasBasicItems.CanvasToString":						{  },
+			"/Script/CanvasBasicItems.CanvasViewportCapture":				{  },
+			"/Script/CanvasAssetGen.CanvasTextServiceBase":					{ "Subclasses": "All" },
+			"/Script/CanvasAssetGen.CanvasIdentifyImageParts":				{  },
+			"/Script/CanvasAssetGen.CanvasServiceConfigNode":				{ "Subclasses": "All" },
+			"/Script/CanvasMeshAssembler.CanvasMeshAssembler":				{  },
+			"/Script/CanvasMeshAssembler.CanvasMeshAssembly":				{  },
+			"/Script/CanvasMeshAssembler.CanvasMeshAssemblyToMesh":			{  },
+			"/Script/CanvasAssetToolsCollision.CanvasCollisionAssetUpdate":	{  },
+			"/Script/CanvasCore.CanvasFunctionWrapperIn":					{  },
+			"/Script/CanvasCore.CanvasFunctionWrapperOut":					{  },
+			"/Script/CanvasBasicItems.CanvasPreviewIn":						{  },
+			"/Script/CanvasBasicItems.CanvasPreviewOut":					{  },
+			"/Script/CanvasAssetGen.CanvasIdentifyImagePartsIn":	{  },
+			"/Script/CanvasAssetGen.CanvasImageServiceConfigNodeOut":	{  },
+			"/Script/CanvasAssetGen.CanvasMultiView":						{  },
+			"/Script/CanvasAssetGen.CanvasMultiViewIn":	{  },
+			"/Script/CanvasAssetGen.CanvasMultiViewResult":						{  },
+			"/Script/CanvasAssetGen.CanvasMultiViewServiceConfig":	{  },
+			"/Script/CanvasAssetGen.CanvasMultiViewServiceConfigNodeOut":	{  },
+			"/Script/CanvasAssetGen.CanvasMeshServiceConfigNodeOut":	{  },
+			"/Script/CanvasAssetGen.CanvasRetopologyServiceConfigNodeOut":	{  },
+			"/Script/CanvasAssetGen.CanvasUvUnwrapServiceConfigNodeOut":	{  },
+			"/Script/CanvasAssetGen.CanvasRetextureServiceConfigNodeOut":	{  },
+			"/Script/CanvasAssetGen.CanvasTextServiceConfigNodeOut":	{  },
+			"/Script/CanvasBasicItems.CanvasArrayToFanIn":	{  },
+			"/Script/CanvasBasicItems.CanvasArrayToFanOut":	{  },
+			"/Script/CanvasBasicItems.CanvasArrayToPinsIn":	{  },
+			"/Script/CanvasBasicItems.CanvasArrayToPinsOut":	{  },
+			"/Script/CanvasBasicItems.CanvasFanToArrayIn":	{  },
+			"/Script/CanvasBasicItems.CanvasFanToArrayOut":	{  },
+			"/Script/CanvasBasicItems.CanvasFanToPinsIn":	{  },
+			"/Script/CanvasBasicItems.CanvasFanToPinsOut":	{  },
+			"/Script/CanvasBasicItems.CanvasGatherIn":	{  },
+			"/Script/CanvasBasicItems.CanvasGatherOut":	{  },
+			"/Script/CanvasBasicItems.CanvasImageGridIn":	{  },
+			"/Script/CanvasBasicItems.CanvasLogMessageIn":	{  },
+			"/Script/CanvasBasicItems.CanvasPinsToArrayIn":	{  },
+			"/Script/CanvasBasicItems.CanvasPinsToArrayOut":	{  },
+			"/Script/CanvasBasicItems.CanvasPinsToFanIn":	{  },
+			"/Script/CanvasBasicItems.CanvasPinsToFanOut":	{  },
+			"/Script/CanvasBasicItems.CanvasPromptIn":	{  },
+			"/Script/CanvasBasicItems.CanvasRegexExtractIn":	{  },
+			"/Script/CanvasBasicItems.CanvasStringAppendIn":	{  },
+			"/Script/CanvasBasicItems.CanvasStringBuilderIn":	{  },
+			"/Script/CanvasBasicItems.CanvasStringJoinIn":	{  },
+			"/Script/CanvasBasicItems.CanvasStringSplitIn":	{  },
+			"/Script/CanvasBasicItems.CanvasToStringIn":	{  },
+			"/Script/CanvasBasicItems.CanvasViewportCaptureOut":	{  },
+			"/Script/CanvasCore.CanvasMakeBreakStructIn":	{  },
+			"/Script/CanvasCore.CanvasMakeBreakStructOut":	{  },
+			"/Script/CanvasMeshAssembler.CanvasMeshAssemblerIn":	{  },
+			"/Script/CanvasMeshAssembler.CanvasMeshAssemblerOut":	{  },
+			"/Script/CanvasMeshAssembler.CanvasMeshAssemblyToMeshIn":	{  },
+			"/Script/CanvasMeshAssembler.CanvasMeshAssemblyToMeshOut":	{  },
+			"/Script/CanvasAssetToolsCollision.CanvasCollisionAssetUpdateIn":	{  },
+			"/Script/CanvasAssetToolsCollision.CanvasCollisionAssetUpdateOut":	{  },
+			"/Script/GeometryScriptingCore.GeometryScriptRemeshOptions":	{  },
+			"/Script/GeometryScriptingCore.GeometryScriptAdaptiveRemeshOptions":	{  },
+			"/Script/GeometryScriptingCore.GeometryScriptWeightMapHandle":	{  },
+			"/Script/GenerativeAssets.GeneratedMeshHistory":				{  },
+			"/Script/GenerativeAssets.GeneratedStaticMesh_AssetData":		{  },
+			"/Script/CanvasBasicItems.CanvasMathOpIn":	{  },
+			"/Script/CanvasBasicItems.CanvasMathOpOut":	{  },
+			"/Script/CanvasAssetToolsUV.CanvasUVStageResult":	{  }
+		},
+		"AllowedMenus": {
+			"AssetEditor.CanvasAssetEditor.ToolBar": {
+				"DenyList": {
+					"-": [ "CanvasModeToggle" ]
+				}
+			}
+		},
+		"AllowedInputCommands": {
+			"CanvasEditor": {
+				"DenyList": {
+					"-": [ "GrowToLiftSet" ]
+				}
+			}
+		}
+	},
+	"_comment_ValkyrieToolsetSettings": "Internal users keep the Canvas node-graph tools and skills that ValkyrieEditorConfig-Canvas.json denies to public users.",
+	"ValkyrieToolsetSettings": {
+		"DeniedToolPatterns": {
+			"-": [
+				"/^CanvasToolset\\.CanvasToolset\\.(AddItem|IngestAsset|ImportGraph|ConnectPins|DisconnectPins|RemoveItem|ListItemTypes|GetItemSchema|SetItemData)$/"
+			]
+		},
+		"DeniedSkillPaths": {
+			"-": [
+				"/Script/CanvasToolset.CanvasGraphManipulationSkill",
+				"/Script/CanvasToolset.CanvasMeshGenerationSkill",
+				"/Script/CanvasToolset.CanvasMetaTagSkill",
+				"/Script/CanvasToolset.CanvasExecuteAuthoringSkill"
+			]
+		}
+	}
+}

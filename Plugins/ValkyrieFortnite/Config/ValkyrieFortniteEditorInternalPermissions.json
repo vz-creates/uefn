@@ -7,13 +7,16 @@
 		"+": [
 			"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-AudioEpicDev.json",
 			"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-MetaSoundEpicDev.json",
-			"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-ModularTestFramework.json"
+			"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-ModularTestFramework.json",
+			"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-CanvasEpicDev.json",
+			"Plugins/ValkyrieFortnite/Config/ValkyrieEditorConfig-GenerationServicesEpicDev.json"
 		]
 	},
 
 	"ValkyrieProjectSettings": {
 		"bCollectionsEnabled": true,
-		"bSharedModuleFeatureSetAvailable": true,
+		"bSharedModulesRequireEntitlement": false,
+		"bForksRequireEntitlement": false,
 		"bMultiProjectAllowed": true,
 		"bModuleIdNamedPlugins": true,
 		"bOnlinePluginFriendlyNameAllowed": true,
@@ -774,7 +777,8 @@
 				"/Script/Engine.KismetMathLibrary:Wrap",
 				"/Script/Engine.KismetMathLibrary:Xor_Int64Int64",
 				"/Script/Engine.KismetMathLibrary:Xor_IntInt",
-				"/Engine/EditorBlueprintResources/StandardMacros.StandardMacros:IsValid"
+				"/Engine/EditorBlueprintResources/StandardMacros.StandardMacros:IsValid",
+				"/Script/UIFramework.UIFrameworkButtonWidget:SetTriggeringEnhancedInputAction"
 			]
 		},
 		"UnrestrictedBlueprintTypes": [
@@ -795,6 +799,12 @@
 		"bAllowAccessToExperimentalScriptedTools": true
 	},
 	"ValkyrieToolsetSettings": {
+		"_comment_DeniedToolPatterns": "Internal users keep Canvas Python characteristic authoring, which ValkyrieFortniteEditorPermissions.json denies to public users. The row must match its base row exactly.",
+		"DeniedToolPatterns": {
+			"-": [
+				"/^CanvasToolset\\.CanvasToolset\\.(ImportPythonCharacteristic|ReimportPythonCharacteristics)$/"
+			]
+		},
 		"DeniedSkillPaths": {
 			"-": [
 				"/MetaSoundToolset/Python/metasound_toolset/skills/fundamentals_PY.MetaSoundFundamentalsSkill",
@@ -1353,7 +1363,7 @@
 					"+": [ "RecordedOutputLog" ]
 				}
 			},
-			"MaterialInstanceEditor": {
+			"MaterialEditor": {
 				"AllowList": {
 					"+": [
 						"VerseTypeAssetInterop_ClassSettingsTab",

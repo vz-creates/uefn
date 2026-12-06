@@ -80,13 +80,38 @@
 		],
 		"epicInternalAssets": []
 	},
-	"VerseFortniteAbilities":
+	"ClamberingCode":
 	{
-		"assets": [
-			"GameplayCues/GCNL_StatusEffect_Burn",
-			"VerseFortniteAbilities"
-		],
-		"epicInternalAssets": []
+		"assets": [],
+		"epicInternalAssets": [
+			"GameFeatureData",
+			"Gameplay/PBWInstancedLedgeActor",
+			"Gameplay/PBWLedgeConfigurationData"
+		]
+	},
+	"FeralCorgiMaps":
+	{
+		"assets": [],
+		"epicInternalAssets": [
+			"Audio/Music/FN_Feral_Intro_v1_0_96bpm_Cue",
+			"Audio/Music/FN_Feral_Menu_Loop_v1_0_96bpm_Looped_Cue",
+			"Audio/Music/FN_Feral_PostScreen_v1_0_96bpm_Looped_Cue"
+		]
+	},
+	"FN1Framework":
+	{
+		"assets": [],
+		"epicInternalAssets": [
+			"FN1Framework"
+		]
+	},
+	"FN1UEFNFramework":
+	{
+		"assets": [],
+		"epicInternalAssets": [
+			"Components/BP_ServerConfig_Component",
+			"FN1UEFNFramework"
+		]
 	},
 	"kurai_environment":
 	{
@@ -1229,21 +1254,126 @@
 			"TestAssets/DONOTUSE_TD_Kurai_BuildingFacades_Panel_SubUV_N"
 		]
 	},
-	"FeralCorgiMaps":
+	"NPCTemplates":
 	{
-		"assets": [],
-		"epicInternalAssets": [
-			"Audio/Music/FN_Feral_Intro_v1_0_96bpm_Cue",
-			"Audio/Music/FN_Feral_Menu_Loop_v1_0_96bpm_Looped_Cue",
-			"Audio/Music/FN_Feral_PostScreen_v1_0_96bpm_Looped_Cue"
-		]
+		"assets": [
+			"SpawnerData/BP_AIBotSpawnerData_Guard",
+			"SpawnerData/BP_AISpawnerData_Boar",
+			"SpawnerData/BP_AISpawnerData_Chicken",
+			"SpawnerData/BP_AISpawnerData_Raptor",
+			"SpawnerData/BP_AISpawnerData_Wolf"
+		],
+		"epicInternalAssets": []
 	},
-	"FN1Framework":
+	"SidekickRenders_Assets":
 	{
-		"assets": [],
-		"epicInternalAssets": [
-			"FN1Framework"
-		]
+		"assets": [
+			"SetupAssets/Renders/Large/T_Beebo_L",
+			"SetupAssets/Renders/Large/T_Bobomi_L",
+			"SetupAssets/Renders/Large/T_Bonesy_L",
+			"SetupAssets/Renders/Large/T_BunBunJr_L",
+			"SetupAssets/Renders/Large/T_CalmCapy_L",
+			"SetupAssets/Renders/Large/T_CuddleTeamJr_L",
+			"SetupAssets/Renders/Large/T_CupidKitty_L",
+			"SetupAssets/Renders/Large/T_Dodger_L",
+			"SetupAssets/Renders/Large/T_DoggoJr_L",
+			"SetupAssets/Renders/Large/T_DoodleDoo_L",
+			"SetupAssets/Renders/Large/T_DummyDog_L",
+			"SetupAssets/Renders/Large/T_Empress_L",
+			"SetupAssets/Renders/Large/T_FancyRagdoll_L",
+			"SetupAssets/Renders/Large/T_Flopsticks_L",
+			"SetupAssets/Renders/Large/T_FoxFurNebula_L",
+			"SetupAssets/Renders/Large/T_Globey_L",
+			"SetupAssets/Renders/Large/T_HowleeSkye_L",
+			"SetupAssets/Renders/Large/T_IcePrince_L",
+			"SetupAssets/Renders/Large/T_JackOCat_L",
+			"SetupAssets/Renders/Large/T_Jimothy_L",
+			"SetupAssets/Renders/Large/T_Kit_L",
+			"SetupAssets/Renders/Large/T_Kitsune_L",
+			"SetupAssets/Renders/Large/T_Kyo_L",
+			"SetupAssets/Renders/Large/T_LeviathanJr_L",
+			"SetupAssets/Renders/Large/T_LilDill_L",
+			"SetupAssets/Renders/Large/T_LilLootie_L",
+			"SetupAssets/Renders/Large/T_LilRaptor_L",
+			"SetupAssets/Renders/Large/T_MeowdasSphynx_L",
+			"SetupAssets/Renders/Large/T_Miso_L",
+			"SetupAssets/Renders/Large/T_MothmanJr_L",
+			"SetupAssets/Renders/Large/T_PANDATeamJr_L",
+			"SetupAssets/Renders/Large/T_Peels_L",
+			"SetupAssets/Renders/Large/T_PhantomGuffpup_L",
+			"SetupAssets/Renders/Large/T_Remus_L",
+			"SetupAssets/Renders/Large/T_RowenaRabbit_L",
+			"SetupAssets/Renders/Large/T_SandySpaniel_L",
+			"SetupAssets/Renders/Large/T_Scales_L",
+			"SetupAssets/Renders/Large/T_SirWyvern_L",
+			"SetupAssets/Renders/Large/T_SlurpPuppy_L",
+			"SetupAssets/Renders/Large/T_Spike_L",
+			"SetupAssets/Renders/Large/T_TeacupChiPup_L",
+			"SetupAssets/Renders/Large/T_TheBarkVoyager_L",
+			"SetupAssets/Renders/Large/T_TheBestCat_L",
+			"SetupAssets/Renders/Large/T_TheDane_L",
+			"SetupAssets/Renders/Large/T_ToonyTabby_L",
+			"SetupAssets/Renders/Large/T_WindASaurus_L",
+			"SetupAssets/Renders/Large/T_Woodsy_L",
+			"SetupAssets/Renders/Large/T_Wulfric_L",
+			"SetupAssets/Renders/Small/T_Beebo_S",
+			"SetupAssets/Renders/Small/T_Bobomi_S",
+			"SetupAssets/Renders/Small/T_Bonesy_S",
+			"SetupAssets/Renders/Small/T_BunBunJr_S",
+			"SetupAssets/Renders/Small/T_CalmCapy_S",
+			"SetupAssets/Renders/Small/T_CuddleTeamJr_S",
+			"SetupAssets/Renders/Small/T_CupidKitty_S",
+			"SetupAssets/Renders/Small/T_Dodger_S",
+			"SetupAssets/Renders/Small/T_DoggoJr_S",
+			"SetupAssets/Renders/Small/T_DoodleDoo_S",
+			"SetupAssets/Renders/Small/T_DummyDog_S",
+			"SetupAssets/Renders/Small/T_Empress_S",
+			"SetupAssets/Renders/Small/T_FancyRagdoll_S",
+			"SetupAssets/Renders/Small/T_Flopsticks_S",
+			"SetupAssets/Renders/Small/T_FoxFurNebula_S",
+			"SetupAssets/Renders/Small/T_Globey_S",
+			"SetupAssets/Renders/Small/T_HowleeSkye_S",
+			"SetupAssets/Renders/Small/T_IcePrince_S",
+			"SetupAssets/Renders/Small/T_JackOCat_S",
+			"SetupAssets/Renders/Small/T_Jimothy_S",
+			"SetupAssets/Renders/Small/T_Kit_S",
+			"SetupAssets/Renders/Small/T_Kitsune_S",
+			"SetupAssets/Renders/Small/T_Kyo_S",
+			"SetupAssets/Renders/Small/T_LeviathanJr_S",
+			"SetupAssets/Renders/Small/T_LilDill_S",
+			"SetupAssets/Renders/Small/T_LilLootie_S",
+			"SetupAssets/Renders/Small/T_LilRaptor_S",
+			"SetupAssets/Renders/Small/T_MeowdasSphynx_S",
+			"SetupAssets/Renders/Small/T_Miso_S",
+			"SetupAssets/Renders/Small/T_MothmanJr_S",
+			"SetupAssets/Renders/Small/T_PANDATeamJr_S",
+			"SetupAssets/Renders/Small/T_Peels_S",
+			"SetupAssets/Renders/Small/T_PhantomGuffpup_S",
+			"SetupAssets/Renders/Small/T_Remus_S",
+			"SetupAssets/Renders/Small/T_RowenaRabbit_S",
+			"SetupAssets/Renders/Small/T_SandySpaniel_S",
+			"SetupAssets/Renders/Small/T_Scales_S",
+			"SetupAssets/Renders/Small/T_SirWyvern_S",
+			"SetupAssets/Renders/Small/T_SlurpPuppy_S",
+			"SetupAssets/Renders/Small/T_Spike_S",
+			"SetupAssets/Renders/Small/T_TeacupChiPup_S",
+			"SetupAssets/Renders/Small/T_TheBarkVoyager_S",
+			"SetupAssets/Renders/Small/T_TheBestCat_S",
+			"SetupAssets/Renders/Small/T_TheDane_S",
+			"SetupAssets/Renders/Small/T_ToonyTabby_S",
+			"SetupAssets/Renders/Small/T_WindASaurus_S",
+			"SetupAssets/Renders/Small/T_Woodsy_S",
+			"SetupAssets/Renders/Small/T_Wulfric_S"
+		],
+		"epicInternalAssets": []
+	},
+	"VerseFortniteAbilities":
+	{
+		"assets": [
+			"GameplayCues/GCNL_StatusEffect_Burn",
+			"VerseFortniteAbilities"
+		],
+		"epicInternalAssets": []
 	},
 	"VerseSocialSynergyFortnite":
 	{
@@ -1251,22 +1381,5 @@
 			"VerseSocialSynergyFortnite"
 		],
 		"epicInternalAssets": []
-	},
-	"ClamberingCode":
-	{
-		"assets": [],
-		"epicInternalAssets": [
-			"GameFeatureData",
-			"Gameplay/PBWInstancedLedgeActor",
-			"Gameplay/PBWLedgeConfigurationData"
-		]
-	},
-	"FN1UEFNFramework":
-	{
-		"assets": [],
-		"epicInternalAssets": [
-			"Components/BP_ServerConfig_Component",
-			"FN1UEFNFramework"
-		]
 	}
 }

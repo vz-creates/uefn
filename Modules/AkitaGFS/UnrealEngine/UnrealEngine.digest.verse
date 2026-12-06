@@ -3,7 +3,7 @@ Copyright Epic Games, Inc. All Rights Reserved.
 #################################################
 Generated Digest of Verse API
 DO NOT modify this manually!
-Generated from build: ++Fortnite+Release-43.10-CL-60458657
+Generated from build: ++Fortnite+Release-44.00-CL-61084164
 #################################################
 #>
 
@@ -134,6 +134,109 @@ BasicShapes<public> := module {
   plane<public> := class<public><final>(mesh_component) {}
 
   sphere<public> := class<public><final>(mesh_component) {}
+}
+
+@available { MinUploadedAtFNVersion := 4400 }
+# Module import path: /UnrealEngine.com/Characters
+Characters<public> := module {
+  # Module import path: /UnrealEngine.com/Characters/Cosmetics
+  Cosmetics<public> := module {
+    @available { MinUploadedAtFNVersion := 4400 }
+    # The style every cosmetic provides. Its prefab is the cosmetic's display
+    # data, and the fallback for styles the cosmetic does not provide.
+    DefaultCosmeticStyle<public>: cosmetic_style = external {}
+
+    # Module import path: /UnrealEngine.com/Characters/Cosmetics/Outfits
+    Outfits<public> := module {
+      using { /Verse.org/Native }
+      @available { MinUploadedAtFNVersion := 4300 }
+      OutfitCosmeticCategory<public>: cosmetic_category = external {}
+    }
+
+    cosmetic<public><native> := class<abstract><unique><castable> {
+      # Full description, read from the default style's prefab.
+      GetDescription<public><native>()<reads>: message
+
+      # Icon, if the default style's prefab has one.
+      GetIcon<public><native>()<reads>: ?texture
+
+      # Display name, read from the default style's prefab.
+      GetName<public><native>()<reads>: message
+
+      # Short description, read from the default style's prefab.
+      GetShortDescription<public><native>()<reads>: message
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      @editable
+      # The prefab that presents this cosmetic in each style. The
+      # DefaultCosmeticStyle prefab's description_component and icon_component
+      # are the cosmetic's display data.
+      Styles<public><native>: [cosmetic_style]castable_concrete_subtype(cosmetic_prefab) = external {}
+    }
+
+    using { /Verse.org/Assets }
+    using { /Verse.org/Native }
+    using { /Verse.org/Presentation }
+    using { /Verse.org/SceneGraph }
+    using { /Verse.org/Simulation }
+    @available { MinUploadedAtFNVersion := 4300 }
+    # A slot in a cosmetic loadout. Categories are unique, named, module-level
+    # instances compared by identity.
+    cosmetic_category<public><native> := class<final><unique><allocates> {
+      # The full description of this category.
+      Description<public>: message
+
+      # The display name of this category.
+      Name<public>: message
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Marks an entity as a cosmetic. A cosmetic_prefab pairs it with the
+    # icon_component and description_component that present the cosmetic.
+    cosmetic_component<public><native> := class<final_super>(component) {}
+
+    @available { MinUploadedAtFNVersion := 4300 }
+    # Lives on the base character entity
+    cosmetic_loadout_component<public><native> := class<epic_internal><final_super>(component) {
+      # Applies the authored loadout through the same path a runtime
+      # change takes.
+      OnAddedToScene<override>(): void = external {}
+
+      # Put NewCosmetic in Category, replacing whatever occupied it.
+      SetCosmetic<public><final><native>(
+        Category: cosmetic_category,
+        NewCosmetic: castable_concrete_subtype(cosmetic)
+      ): void
+
+      @editable
+      var<private> CosmeticLoadout<public><native>: [cosmetic_category]castable_concrete_subtype(cosmetic) = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # The entity prefab for a cosmetic. Its icon_component and
+    # description_component provide the cosmetic's icon, name and descriptions.
+    cosmetic_prefab<public><native> := class<concrete>(entity) {
+      # Marks the entity as a cosmetic.
+      CosmeticComponent<public><native>: cosmetic_component = external {}
+
+      # Provides the name and descriptions of this cosmetic.
+      DescriptionComponent<public><native>: description_component = external {}
+
+      # Provides the icon representing this cosmetic.
+      IconComponent<public><native>: icon_component = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # A style a cosmetic can be presented in, such as Fortnite or LEGO. Styles
+    # are unique, named, module-level instances compared by identity.
+    cosmetic_style<public><native> := class<epic_internal><final><unique><allocates> {
+      # The full description of this style.
+      Description<public>: message
+
+      # The display name of this style.
+      Name<public>: message
+    }
+  }
 }
 
 # Verse path: /UnrealEngine.com
@@ -561,37 +664,31 @@ Conversations<public> := module {
 
 HealthPipeline<public> := module {
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A health adjustment delivered as damage; cast to distinguish in OnReceive.
   damage_event<public><native> := class(health_adjustment_event) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Categorizes an adjustment or result entry as damage.
   damage_tag<public><native> := class(health_adjustment_tag) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A health adjustment delivered as healing; cast to distinguish in OnReceive.
   healing_event<public><native> := class(health_adjustment_event) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Categorizes an adjustment or result entry as healing.
   healing_tag<public><native> := class(health_adjustment_tag) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A context object passed through the adjustment pipeline in the scene_event
-  #  to provide the instigator and contributing entities.
+  #  to provide the instigator and participating entities.
   health_adjustment_context<public><native> := class<concrete> {
-    var Contributors<public><native>: []entity = external {}
-
     var Instigator<public><native>: ?entity = external {}
+
+    var Participants<public><native>: []entity = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # The health delta to apply plus categories describing the adjustment.
   health_adjustment_entry<public><native> := class<final><concrete><reads> {
     Categories<public><native>: []tag = external {}
@@ -600,12 +697,11 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Adjustments are scene events: senders build them and deliver
   # with entity.SendUp;
   #  receivers (health_component) process them in OnReceive.
   #  Modifiers is the event LAYER stack, supplied by the sender (gather from
-  #  contributors however your game sees fit) before the event is sent.
+  #  participants however your game sees fit) before the event is sent.
   health_adjustment_event<public><native> := class<epic_internal><abstract>(scene_event) {
     Context<public><native>: health_adjustment_context = external {}
 
@@ -617,7 +713,6 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Modifiers evaluate individual adjustment entries: real entry in, modified
   # entry out
   #  (health_adjustment_entry is <reads>-constructible, so a <reads> body can
@@ -643,7 +738,6 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # An ordered stack of health adjustment modifiers.
   #  Itself a modifier, so stacks nest; the Pre/PostEvaluate broadcasts forward
   #  evaluation state down the chain.
@@ -660,7 +754,6 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # The outcome of a processed health adjustment event.
   health_adjustment_result<public><native> := class<final><concrete> {
     var Excess<public><native>: []health_adjustment_entry = external {}
@@ -669,7 +762,6 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A slice of an adjustment as applied to one pool.
   #  Categories carries the entry's direction - damage_tag when the pool was
   #  damaged, healing_tag when it was healed - alongside the adjustment's tags.
@@ -687,12 +779,10 @@ HealthPipeline<public> := module {
   using { /Verse.org/Simulation/Tags }
   # Verse path: /UnrealEngine.com/HealthPipeline
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Base tag type categorizing health adjustments.
   health_adjustment_tag<public><native> := class<epic_internal>(tag) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # The default health component: processes damage and healing scene events
   # against an ordered array of health pools.
   #
@@ -708,7 +798,7 @@ HealthPipeline<public> := module {
   #     DealtResult := Event.Result
   #
   #   The event's Modifiers stack is supplied by the sender - gather modifiers
-  #   from contributors however your game sees fit before sending.
+  #   from participants however your game sees fit before sending.
   #
   #   OnReceive consumes the first damage_event/healing_event that reaches this
   #   component: pools are adjusted, the event's Result is set, OnDamaged or
@@ -815,15 +905,9 @@ HealthPipeline<public> := module {
 
     # Component-layer healing modifier stack.
     var HealingModifiers<public>: health_adjustment_modifier_stack = external {}
-
-    @editable {}
-    # The health pools associated w/ this health component; adjustments are
-    #  applied to each pool in this order.
-    var<protected> HealthPools<public><native>: []health_pool_entry = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A pool of health that can be damaged and/or healed.
   #  Pool identifier is the Tag: define one health_pool_tag subclass per
   #  pool type
@@ -855,7 +939,6 @@ HealthPipeline<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Pool identity: define one subclass per pool type and set an instance as the
   # pool's Tag.
   #  Conditional matching and result entries reference pools by it.
@@ -1179,13 +1262,25 @@ LootPools<public> := module {
   # A `lootable_component` that contains loot pools and a selection mechanism
   # that calls into each of them once.
   basic_lootable_component<public> := class(lootable_component) {
-    # Calls `SelectLoot` on each element of `SourceLootPools` and returns an
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Adds `Pool` after this component's existing loot pools.
+    # A pool that is added more than once is queried once for each time it
+    # was added.
+    AddLootPool<public>(Pool: loot_pool)<transacts>: void = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns this component's loot pools, in the order `SelectLoot`
+    # queries them.
+    GetLootPools<public>()<reads>: []loot_pool = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Removes the first occurrence of `Pool` from this component's loot pools.
+    # Fails if `Pool` is not one of this component's loot pools.
+    RemoveLootPool<public>(Pool: loot_pool)<transacts><decides>: void = external {}
+
+    # Calls `SelectLoot` on each pool returned by `GetLootPools` and returns an
     # array combining all of the results.
     SelectLoot<override>(Instigator: ?entity)<transacts><decides>: []entity = external {}
-
-    @editable
-    # The loot pools that are queried for loot on each call to `SelectLoot`.
-    SourceLootPools<public>: []loot_pool
   }
 
   using { /Verse.org/Native }
@@ -1206,7 +1301,7 @@ LootPools<public> := module {
   @available { MinUploadedAtFNVersion := 4310 }
   @experimental
   # Base class of all loot-generating classes.
-  loot_pool<public><native> := class<abstract> {
+  loot_pool<public><native> := class<abstract><unique> {
     # Returns the entities to be granted as loot, as determined by `Context`.
     # Fails if a loot selection cannot be made.
     SelectLoot<public>(Context: loot_context)<transacts><decides>: []entity
@@ -1247,7 +1342,8 @@ LootPools<public> := module {
     # once per call to SelectLoot.
     # Entries with a weight of `0.0` or less are never selected.
     # An eligible entry with a weight of `Inf` is always selected. If several
-    # entries have a weight of `Inf`, the first one in `Options` is selected.
+    # entries have a weight of `Inf`, the first one returned by `GetOptions`
+    # is selected.
     GetWeight<public>(Context: loot_context)<transacts>: float
   }
 
@@ -1280,7 +1376,7 @@ LootPools<public> := module {
   # can be selected in a single call to `SelectLoot`.
   # Concrete subclasses define the loot that is returned when the entry
   # is selected.
-  weighted_loot_entry<public> := class<abstract> {
+  weighted_loot_entry<public> := class<abstract><unique> {
     # Instantiates and returns a set of entities when this entry is selected.
     # Override per new entry type.
     # Fails if no loot can be produced.
@@ -1338,28 +1434,36 @@ LootPools<public> := module {
 
   @available { MinUploadedAtFNVersion := 4310 }
   @experimental
-  # A `loot_pool` that makes weighted random selections from `Options`.
+  # A `loot_pool` that makes weighted random selections from its entries.
   # Entries with higher weights are selected more often. `RollCalculator`
   # determines how many independent selections are made in a single call
   # to `SelectLoot`.
   weighted_loot_pool<public> := class<concrete>(loot_pool) {
-    @editable
-    # The entries that can be selected, each with its own weight and optional
-    # selection limit.
-    Options<public>: []weighted_loot_entry = external {}
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Adds `Option` after this pool's existing entries.
+    AddOption<public>(Option: weighted_loot_entry)<transacts>: void = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns this pool's entries, in the order `SelectLoot` considers them.
+    GetOptions<public>()<reads>: []weighted_loot_entry = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Removes the first instance of `Option` from this pool's entries.
+    # Fails if `Option` is not one of this pool's entries.
+    RemoveOption<public>(Option: weighted_loot_entry)<transacts><decides>: void = external {}
 
     @editable
-    # Determines how many independent selections are made from `Options` in a
+    # Determines how many independent selections are made from the entries in a
     # single call to `SelectLoot`. Defaults to a fixed count of `1`.
     RollCalculator<public>: loot_roll_calculator = external {}
 
-    # Makes weighted random samples from `Options` and returns the
-    # combined loot.
+    # Makes weighted random samples from the entries returned by `GetOptions`
+    # and returns the combined loot.
     # Stops early if no entry has both a positive weight and selections
     # remaining. A selected entry whose `GetEntryValue` fails adds no loot but
     # still uses up a selection.
     # To change how entries are weighted, use a custom `loot_weight_calculator`.
-    # Fails if `Options` is empty.
+    # Fails if `GetOptions` returns no entries.
     SelectLoot<final><override>(Context: loot_context)<transacts><decides>: []entity = external {}
   }
 }
@@ -1527,6 +1631,7 @@ Marketplace<public> := module {
   using { /Verse.org/Presentation }
   using { /Verse.org/Simulation }
   # Verse path: /UnrealEngine.com/Marketplace
+  @ignore_constructor_access_specifier
   price_dimension<public><native> := class<epic_internal><computes><abstract> {}
 
   # Verse path: /UnrealEngine.com/Marketplace
@@ -2050,6 +2155,7 @@ Temporary<public> := module {
       SingleFrame
     }
 
+    @predicts_compatible
     # log class to send messages to the default log
     log<public><native> := class {
       # Channel class name will be added as a prefix used when printing the
@@ -2099,6 +2205,7 @@ Temporary<public> := module {
   # should precede `Right`
   SortBy<public><native>((Array: []t, Less: type { _(: t, : t)<computes><decides>: void }) where t: type)<computes>: []t
 
+  # Verse path: /UnrealEngine.com/Temporary
   # Module import path: /UnrealEngine.com/Temporary/SpatialMath
   (/UnrealEngine.com/Temporary:)SpatialMath<public> := module {
     # Makes a `rotation` by applying `AngleRadians` of left-handed rotation
@@ -2230,6 +2337,32 @@ Temporary<public> := module {
     # Succeeds when each component of `V` is within `AbsoluteTolerance`
     # of `0.0`.
     (
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    ).(/UnrealEngine.com/Temporary/SpatialMath:)IsAlmostZero<public>(
+      AbsoluteTolerance: float
+    )<computes><decides>: void = external {}
+
+    # Returns `V` if all components are finite.
+    # Fails if any of the components are not finite.
+    (V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2).(/UnrealEngine.com/Temporary/SpatialMath:)IsFinite<public>()<computes><decides>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Returns the length of `V`.
+    (
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    ).(/UnrealEngine.com/Temporary/SpatialMath:)Length<public>()<reads>: float = external {}
+
+    # Returns the squared length of `V`.
+    (
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    ).(/UnrealEngine.com/Temporary/SpatialMath:)LengthSquared<public>()<reads>: float = external {}
+
+    # Makes a unit length `vector2` pointing in the same direction of `V`.
+    # Fails if `V.IsAlmostZero[] or not V.IsFinite[]`.
+    (V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2).(/UnrealEngine.com/Temporary/SpatialMath:)MakeUnitVector<public>()<decides><reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Succeeds when each component of `V` is within `AbsoluteTolerance`
+    # of `0.0`.
+    (
       V: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     ).(/UnrealEngine.com/Temporary/SpatialMath:)IsAlmostZero<public>(
       AbsoluteTolerance: float
@@ -2258,28 +2391,6 @@ Temporary<public> := module {
 
     # Returns the length of `V` as if `V.Z = 0.0`.
     (V: (/UnrealEngine.com/Temporary/SpatialMath:)vector3).LengthXY<public>()<reads>: float = external {}
-
-    # Succeeds when each component of `V` is within `AbsoluteTolerance`
-    # of `0.0`.
-    (V: vector2).(/UnrealEngine.com/Temporary/SpatialMath:)IsAlmostZero<public>(
-      AbsoluteTolerance: float
-    )<computes><decides>: void = external {}
-
-    # Returns `V` if all components are finite.
-    # Fails if any of the components are not finite.
-    (V: vector2).(/UnrealEngine.com/Temporary/SpatialMath:)IsFinite<public>()<computes><decides>: vector2 = external {}
-
-    # Returns the length of `V`.
-    (V: vector2).(/UnrealEngine.com/Temporary/SpatialMath:)Length<public>()<reads>: float = external {}
-
-    # Returns the squared length of `V`.
-    (V: vector2).(/UnrealEngine.com/Temporary/SpatialMath:)LengthSquared<public>()<reads>: float = external {}
-
-    # Makes a unit length `vector2` pointing in the same direction of `V`.
-    # Fails if `V.IsAlmostZero[] or not V.IsFinite[]`.
-    (
-      V: vector2
-    ).(/UnrealEngine.com/Temporary/SpatialMath:)MakeUnitVector<public>()<decides><reads>: vector2 = external {}
 
     @vm_no_effect_token
     # Returns the 'smallest angular distance' between `Rotation1` and
@@ -2311,23 +2422,26 @@ Temporary<public> := module {
 
     # Returns the Euclidean distance between `V1` and `V2`.
     (/UnrealEngine.com/Temporary/SpatialMath:)Distance<public>(
-      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
-      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
     )<reads>: float = external {}
 
     # Returns the Euclidean distance between `V1` and `V2`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)Distance<public>(V1: vector2, V2: vector2)<reads>: float = external {}
-
-    # Returns the squared Euclidean distance between `V1` and `V2`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)DistanceSquared<public>(
+    (/UnrealEngine.com/Temporary/SpatialMath:)Distance<public>(
       V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<reads>: float = external {}
 
     # Returns the squared Euclidean distance between `V1` and `V2`.
     (/UnrealEngine.com/Temporary/SpatialMath:)DistanceSquared<public>(
-      V1: vector2,
-      V2: vector2
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<reads>: float = external {}
+
+    # Returns the squared Euclidean distance between `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)DistanceSquared<public>(
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<reads>: float = external {}
 
     # Returns the squared 2-D Euclidean distance between `V1` and `V2` by
@@ -2346,23 +2460,29 @@ Temporary<public> := module {
 
     # Returns the dot product of `V1` and `V2`.
     (/UnrealEngine.com/Temporary/SpatialMath:)DotProduct<public>(
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<reads>: float = external {}
+
+    # Returns the dot product of `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)DotProduct<public>(
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: int = external {}
+
+    # Returns the dot product of `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)DotProduct<public>(
       V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<reads>: float = external {}
 
-    # Returns the dot product of `V1` and `V2`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)DotProduct<public>(V1: vector2, V2: vector2)<reads>: float = external {}
-
-    # Returns the dot product of `V1` and `V2`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)DotProduct<public>(
-      V1: vector2i,
-      V2: vector2i
-    )<computes>: int = external {}
-
     # Makes a `vector2i` that is component-wise equal to `V1` and `V2`.
     # Fails if any component of `V1` does not equal the corresponding component
     # of `V2`.
-    Equals<public>(V1: vector2i, V2: vector2i)<computes><decides>: vector2i = external {}
+    (/UnrealEngine.com/Temporary/SpatialMath:)Equals<public>(
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes><decides>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     @available { MinUploadedAtFNVersion := 3400 }
     # Util function for converting a `rotation` from
@@ -2438,18 +2558,28 @@ Temporary<public> := module {
     # Succeeds when each component of `V1` and `V2` are within
     # `AbsoluteTolerance` of each other.
     (/UnrealEngine.com/Temporary/SpatialMath:)IsAlmostEqual<public>(
-      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
-      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
       AbsoluteTolerance: float
     )<computes><decides>: void = external {}
 
     # Succeeds when each component of `V1` and `V2` are within
     # `AbsoluteTolerance` of each other.
     (/UnrealEngine.com/Temporary/SpatialMath:)IsAlmostEqual<public>(
-      V1: vector2,
-      V2: vector2,
+      V1: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
+      V2: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       AbsoluteTolerance: float
     )<computes><decides>: void = external {}
+
+    # Used to linearly interpolate/extrapolate between `From` (when
+    # `Parameter = 0.0`) and `To` (when `Parameter = 1.0`). Expects that all
+    # arguments are finite.
+    # Returns `From*(1 - Parameter) + To*Parameter`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)Lerp<public>(
+      From: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      To: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Parameter: float
+    )<reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Used to linearly interpolate/extrapolate between `From` (when
     # `Parameter = 0.0`) and `To` (when `Parameter = 1.0`). Expects that all
@@ -2460,16 +2590,6 @@ Temporary<public> := module {
       To: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       Parameter: float
     )<reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
-
-    # Used to linearly interpolate/extrapolate between `From` (when
-    # `Parameter = 0.0`) and `To` (when `Parameter = 1.0`). Expects that all
-    # arguments are finite.
-    # Returns `From*(1 - Parameter) + To*Parameter`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)Lerp<public>(
-      From: vector2,
-      To: vector2,
-      Parameter: float
-    )<reads>: vector2 = external {}
 
     # Makes a new `rotation` from the component wise subtraction of the Euler
     # angle components in `RotationA` by the Euler angle components in
@@ -2530,6 +2650,14 @@ Temporary<public> := module {
     # Returns degrees from `Radians`.
     (/UnrealEngine.com/Temporary/SpatialMath:)RadiansToDegrees<public>(Radians: float)<reads>: float = external {}
 
+    # Makes a `vector2` by inverting the `SurfaceNormal` component
+    # of `Direction`.
+    # Fails if `not SurfaceNormal.MakeUnitVector[]`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)ReflectVector<public>(
+      Direction: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      SurfaceNormal: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<decides><reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
     # Makes a `vector3` by inverting the `SurfaceNormal` component
     # of `Direction`.
     # Fails if `not SurfaceNormal.MakeUnitVector[]`.
@@ -2537,14 +2665,6 @@ Temporary<public> := module {
       Direction: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       SurfaceNormal: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<decides><reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
-
-    # Makes a `vector2` by inverting the `SurfaceNormal` component
-    # of `Direction`.
-    # Fails if `not SurfaceNormal.MakeUnitVector[]`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)ReflectVector<public>(
-      Direction: vector2,
-      SurfaceNormal: vector2
-    )<decides><reads>: vector2 = external {}
 
     # Used to perform spherical linear interpolation between `From` (when
     # `Parameter = 0.0`) and `To` (when `Parameter = 1.0`). Expects
@@ -2566,20 +2686,28 @@ Temporary<public> := module {
 
     # Makes a `string` representation of `V`.
     (/UnrealEngine.com/Temporary/SpatialMath:)ToString<public>(
-      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
     )<reads>: string = external {}
 
     # Makes a `string` representation of `V`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)ToString<public>(V: vector2)<reads>: string = external {}
+    (/UnrealEngine.com/Temporary/SpatialMath:)ToString<public>(
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: string = external {}
 
     # Makes a `string` representation of `V`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)ToString<public>(V: vector2i)<computes>: string = external {}
+    (/UnrealEngine.com/Temporary/SpatialMath:)ToString<public>(
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
+    )<reads>: string = external {}
 
     # Makes a `vector2` by converting the components of `V` to `float`s.
-    ToVector2<public>(V: vector2i)<transacts>: vector2 = external {}
+    (/UnrealEngine.com/Temporary/SpatialMath:)ToVector2<public>(
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<transacts>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector2i` by component-wise truncation of `V` to `ints`s.
-    ToVector2i<public>(V: vector2)<decides><reads>: vector2i = external {}
+    (/UnrealEngine.com/Temporary/SpatialMath:)ToVector2i<public>(
+      V: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<decides><reads>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     # Makes a `vector3` by applying `InTransform` to `InVector`.
     TransformVector<public>(
@@ -2612,29 +2740,29 @@ Temporary<public> := module {
       R: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
+    # Makes a `vector2` by component-wise multiplication of `Left` and `Right`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Right: float
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Makes a `vector2i` by multiplying the components of `Left` by `Right`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i,
+      Right: int
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
+
     # Makes a `vector2` by multiplying the components of `Right` by `Left`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
       Left: float,
-      Right: vector2
-    )<computes>: vector2 = external {}
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector2i` by multiplying the components of `Right` by `Left`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
       Left: int,
-      Right: vector2i
-    )<computes>: vector2i = external {}
-
-    # Makes a `vector2` by component-wise multiplication of `Left` and `Right`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
-      Left: vector2,
-      Right: float
-    )<computes>: vector2 = external {}
-
-    # Makes a `vector2i` by multiplying the components of `Left` by `Right`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)operator'*'<public>(
-      Left: vector2i,
-      Right: int
-    )<computes>: vector2i = external {}
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     # Makes a `vector3` by component-wise addition of `L` and `R`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'+'<public>(
@@ -2644,15 +2772,15 @@ Temporary<public> := module {
 
     # Makes a `vector2` by component-wise addition of `Left` and `Right`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'+'<public>(
-      Left: vector2,
-      Right: vector2
-    )<computes>: vector2 = external {}
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector2i` by component-wise addition of `Left` and `Right`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'+'<public>(
-      Left: vector2i,
-      Right: vector2i
-    )<computes>: vector2i = external {}
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i,
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     # Makes a `vector3` by component-wise subtraction of `R` from `L`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'-'<public>(
@@ -2662,15 +2790,15 @@ Temporary<public> := module {
 
     # Makes a `vector2` by component-wise subtraction of `Right` from `Left`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'-'<public>(
-      Left: vector2,
-      Right: vector2
-    )<computes>: vector2 = external {}
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
 
     # Makes a `vector2i` by component-wise subtraction of `Right` from `Left`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'-'<public>(
-      Left: vector2i,
-      Right: vector2i
-    )<computes>: vector2i = external {}
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i,
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     # Makes a `vector3` by component-wise division of `L` by `R`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'/'<public>(
@@ -2684,29 +2812,34 @@ Temporary<public> := module {
       R: float
     )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
-    # Makes a `vector2` by dividing the components of `Left` by `Right`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)operator'/'<public>(
-      Left: vector2,
-      Right: float
-    )<computes>: vector2 = external {}
-
     # Makes a `vector2` by component-wise division of `Left` by `Right`.
     (/UnrealEngine.com/Temporary/SpatialMath:)operator'/'<public>(
-      Left: vector2,
-      Right: vector2
-    )<computes>: vector2 = external {}
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Right: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Makes a `vector2` by dividing the components of `Left` by `Right`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)operator'/'<public>(
+      Left: (/UnrealEngine.com/Temporary/SpatialMath:)vector2,
+      Right: float
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Makes a `vector2` by inverting the signs of `Operand`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)prefix'-'<public>(
+      Operand: (/UnrealEngine.com/Temporary/SpatialMath:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2 = external {}
+
+    # Makes a `vector2i` by inverting the signs of `Operand`.
+    (/UnrealEngine.com/Temporary/SpatialMath:)prefix'-'<public>(
+      Operand: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector2i = external {}
 
     # Makes a `vector3` by inverting the signs of `Operand`.
     (/UnrealEngine.com/Temporary/SpatialMath:)prefix'-'<public>(
       Operand: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
     )<computes>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
-    # Makes a `vector2` by inverting the signs of `Operand`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)prefix'-'<public>(Operand: vector2)<computes>: vector2 = external {}
-
-    # Makes a `vector2i` by inverting the signs of `Operand`.
-    (/UnrealEngine.com/Temporary/SpatialMath:)prefix'-'<public>(Operand: vector2i)<computes>: vector2i = external {}
-
+    using { /UnrealEngine.com/Temporary/UI }
     using { /Verse.org/Native }
     using { /Verse.org/Simulation }
     using { /Verse.org/SpatialMath }
@@ -2731,22 +2864,10 @@ Temporary<public> := module {
     }
 
     # 2-dimensional vector with `float` components.
-    vector2<public><native> := struct<concrete><computes><persistable> {
-      @editable
-      X<public><native>: float = external {}
-
-      @editable
-      Y<public><native>: float = external {}
-    }
+    (/UnrealEngine.com/Temporary/SpatialMath:)vector2<public> := (/UnrealEngine.com/Temporary/UI:)vector2
 
     # 2-dimensional vector with `int` components.
-    vector2i<public><native> := struct<concrete><computes><persistable> {
-      @editable
-      X<public><native>: int = external {}
-
-      @editable
-      Y<public><native>: int = external {}
-    }
+    (/UnrealEngine.com/Temporary/SpatialMath:)vector2i<public> := (/UnrealEngine.com/Temporary/UI:)vector2i
 
     # 3-dimensional vector with `float` components.
     (/UnrealEngine.com/Temporary/SpatialMath:)vector3<public><native> := struct<concrete><computes><persistable> {
@@ -2761,16 +2882,99 @@ Temporary<public> := module {
     }
   }
 
-  # Verse path: /UnrealEngine.com/Temporary
   # Module import path: /UnrealEngine.com/Temporary/UI
-  (/UnrealEngine.com/Temporary:)UI<public> := module {
-    using { /UnrealEngine.com/Temporary/SpatialMath }
+  UI<public> := module {
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Succeeds when each component of `V` is within `AbsoluteTolerance`
+    # of `0.0`.
+    (V: (/UnrealEngine.com/Temporary/UI:)vector2).(/UnrealEngine.com/Temporary/UI:)IsAlmostZero<public>(
+      AbsoluteTolerance: float
+    )<computes><decides>: void = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns `V` if all components are finite.
+    # Fails if any of the components are not finite.
+    (V: (/UnrealEngine.com/Temporary/UI:)vector2).(/UnrealEngine.com/Temporary/UI:)IsFinite<public>()<computes><decides>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the length of `V`.
+    (
+      V: (/UnrealEngine.com/Temporary/UI:)vector2
+    ).(/UnrealEngine.com/Temporary/UI:)Length<public>()<reads>: float = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the squared length of `V`.
+    (
+      V: (/UnrealEngine.com/Temporary/UI:)vector2
+    ).(/UnrealEngine.com/Temporary/UI:)LengthSquared<public>()<reads>: float = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a unit length `vector2` pointing in the same direction of `V`.
+    # Fails if `V.IsAlmostZero[] or not V.IsFinite[]`.
+    (V: (/UnrealEngine.com/Temporary/UI:)vector2).(/UnrealEngine.com/Temporary/UI:)MakeUnitVector<public>()<decides><reads>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the Euclidean distance between `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/UI:)Distance<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<reads>: float = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the squared Euclidean distance between `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/UI:)DistanceSquared<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<reads>: float = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the dot product of `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/UI:)DotProduct<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<reads>: float = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the dot product of `V1` and `V2`.
+    (/UnrealEngine.com/Temporary/UI:)DotProduct<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2i,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: int = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` that is component-wise equal to `V1` and `V2`.
+    # Fails if any component of `V1` does not equal the corresponding component
+    # of `V2`.
+    (/UnrealEngine.com/Temporary/UI:)Equals<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2i,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes><decides>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+
     using { /Verse.org/Assets }
     using { /Verse.org/Colors }
-    using { /Verse.org/Simulation }
     # Returns the `player_ui` associated with `Player`.
     # Fails if there is no `player_ui` associated with `Player`.
     GetPlayerUI<public><native>(Player: player)<transacts><decides>: player_ui
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Succeeds when each component of `V1` and `V2` are within
+    # `AbsoluteTolerance` of each other.
+    (/UnrealEngine.com/Temporary/UI:)IsAlmostEqual<public>(
+      V1: (/UnrealEngine.com/Temporary/UI:)vector2,
+      V2: (/UnrealEngine.com/Temporary/UI:)vector2,
+      AbsoluteTolerance: float
+    )<computes><decides>: void = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Used to linearly interpolate/extrapolate between `From` (when
+    # `Parameter = 0.0`) and `To` (when `Parameter = 1.0`). Expects that all
+    # arguments are finite.
+    # Returns `From*(1 - Parameter) + To*Parameter`.
+    (/UnrealEngine.com/Temporary/UI:)Lerp<public>(
+      From: (/UnrealEngine.com/Temporary/UI:)vector2,
+      To: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Parameter: float
+    )<reads>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     # Make a canvas slot for fixed position widget.
     # If Size is set, then the Offsets is calculated and the SizeToContent is
@@ -2782,11 +2986,44 @@ Temporary<public> := module {
     # The Anchors is set to zero.
     MakeCanvasSlot<public><native>(
       Widget: widget,
-      Position: vector2,
-      ?Size: vector2 = external {},
+      Position: (/UnrealEngine.com/Temporary/UI:)vector2,
+      ?Size: (/UnrealEngine.com/Temporary/UI:)vector2 = external {},
       ?ZOrder: type { _X: int where 0 <= _X, _X <= 2147483647 } = external {},
-      ?Alignment: vector2 = external {}
+      ?Alignment: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
     )<computes>: canvas_slot
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by inverting the `SurfaceNormal` component
+    # of `Direction`.
+    # Fails if `not SurfaceNormal.MakeUnitVector[]`.
+    (/UnrealEngine.com/Temporary/UI:)ReflectVector<public>(
+      Direction: (/UnrealEngine.com/Temporary/UI:)vector2,
+      SurfaceNormal: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<decides><reads>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `string` representation of `V`.
+    (/UnrealEngine.com/Temporary/UI:)ToString<public>(
+      V: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<reads>: string = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `string` representation of `V`.
+    (/UnrealEngine.com/Temporary/UI:)ToString<public>(
+      V: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: string = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by converting the components of `V` to `float`s.
+    (/UnrealEngine.com/Temporary/UI:)ToVector2<public>(
+      V: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<transacts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by component-wise truncation of `V` to `ints`s.
+    (/UnrealEngine.com/Temporary/UI:)ToVector2i<public>(
+      V: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<decides><reads>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     # The anchors of a `widget` determine its the position and sizing relative
     # to its parent.
@@ -2795,11 +3032,11 @@ Temporary<public> := module {
     anchors<public><native> := struct<concrete><computes> {
       # Holds the maximum anchors, (right, bottom). The valid range is between
       # `0.0` and `1.0`.
-      Maximum<public><native>: vector2 = external {}
+      Maximum<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
       # Holds the minimum anchors, (left, top). The valid range is between `0.0`
       # and `1.0`.
-      Minimum<public><native>: vector2 = external {}
+      Minimum<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
     }
 
     # Button is a container of a single child widget slot and fires the OnClick
@@ -2858,7 +3095,7 @@ Temporary<public> := module {
       # Alignment is the pivot/origin point of the widget.
       # Starting in the upper left at (0.0,0.0), ending in the lower right
       # at (1.0,1.0).
-      Alignment<public><native>: vector2 = external {}
+      Alignment<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
       # The border for the margin and how the widget is resized with its parent.
       # Values are defined between 0.0 and 1.0.
@@ -2893,7 +3130,7 @@ Temporary<public> := module {
 
       # The size this widget desired to be displayed in. Used only during
       # initialization of the widget and not modified by SetDesiredSize.
-      DefaultDesiredSize<public><native>: vector2 = external {}
+      DefaultDesiredSize<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
       # The opacity of the widget. Used only during initialization of the widget
       # and not modified by SetOpacity.
@@ -2903,7 +3140,7 @@ Temporary<public> := module {
       GetColor<public><native>(): color
 
       # Gets the size this widget desired to be displayed in.
-      GetDesiredSize<public><native>(): vector2
+      GetDesiredSize<public><native>(): (/UnrealEngine.com/Temporary/UI:)vector2
 
       # Gets the widget's opacity.
       GetOpacity<public><native>(): type { _X: float where 0.000000 <= _X, _X <= 1.000000 }
@@ -2912,7 +3149,7 @@ Temporary<public> := module {
       SetColor<public><native>(InColor: color): void
 
       # Sets the size this widget desired to be displayed in.
-      SetDesiredSize<public><native>(InDesiredSize: vector2): void
+      SetDesiredSize<public><native>(InDesiredSize: (/UnrealEngine.com/Temporary/UI:)vector2): void
 
       # Sets the widgets's opacity.
       SetOpacity<public><native>(InOpacity: type { _X: float where 0.000000 <= _X, _X <= 1.000000 }): void
@@ -2964,7 +3201,7 @@ Temporary<public> := module {
     material_block<public><native> := class(widget) {
       # The size this widget desired to be displayed in. Used only during
       # initialization of the widget and not modified by SetDesiredSize.
-      DefaultDesiredSize<public><native>: vector2 = external {}
+      DefaultDesiredSize<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
       # The image to render. Used only during initialization of the widget and
       # not modified by SetImage.
@@ -2975,7 +3212,7 @@ Temporary<public> := module {
       DefaultTint<public><native>: color = external {}
 
       # Gets the size this widget desired to be displayed in.
-      GetDesiredSize<public><native>(): vector2
+      GetDesiredSize<public><native>(): (/UnrealEngine.com/Temporary/UI:)vector2
 
       # Gets the image to render.
       GetImage<public><native>(): material
@@ -2984,7 +3221,7 @@ Temporary<public> := module {
       GetTint<public><native>(): color
 
       # Sets the size this widget desired to be displayed in.
-      SetDesiredSize<public><native>(InDesiredSize: vector2): void
+      SetDesiredSize<public><native>(InDesiredSize: (/UnrealEngine.com/Temporary/UI:)vector2): void
 
       # Sets the image to render.
       SetImage<public><native>(InImage: material): void
@@ -2992,6 +3229,76 @@ Temporary<public> := module {
       # Sets the tint applied to the image.
       SetTint<public><native>(InColor: color): void
     }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by component-wise multiplication of `Left` and `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Right: float
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by multiplying the components of `Left` by `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
+      Right: int
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by multiplying the components of `Right` by `Left`.
+    (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
+      Left: float,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by multiplying the components of `Right` by `Left`.
+    (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
+      Left: int,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by component-wise addition of `Left` and `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'+'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by component-wise addition of `Left` and `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'+'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by component-wise subtraction of `Right` from `Left`.
+    (/UnrealEngine.com/Temporary/UI:)operator'-'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by component-wise subtraction of `Right` from `Left`.
+    (/UnrealEngine.com/Temporary/UI:)operator'-'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by component-wise division of `Left` by `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'/'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Right: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by dividing the components of `Left` by `Right`.
+    (/UnrealEngine.com/Temporary/UI:)operator'/'<public>(
+      Left: (/UnrealEngine.com/Temporary/UI:)vector2,
+      Right: float
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     # Used by`widget` orientation modes.
     orientation<public><native> := enum {
@@ -3065,6 +3372,18 @@ Temporary<public> := module {
       # of lesser values.
       ZOrder<public><native>: type { _X: int where 0 <= _X, _X <= 2147483647 } = external {}
     }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2` by inverting the signs of `Operand`.
+    (/UnrealEngine.com/Temporary/UI:)prefix'-'<public>(
+      Operand: (/UnrealEngine.com/Temporary/UI:)vector2
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Makes a `vector2i` by inverting the signs of `Operand`.
+    (/UnrealEngine.com/Temporary/UI:)prefix'-'<public>(
+      Operand: (/UnrealEngine.com/Temporary/UI:)vector2i
+    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     # Stack box is a container of a list of widgets stacked either vertically
     # or horizontally.
@@ -3226,7 +3545,7 @@ Temporary<public> := module {
     texture_block<public><native> := class(widget) {
       # The size this widget desired to be displayed in. Used only during
       # initialization of the widget and not modified by SetDesiredSize.
-      DefaultDesiredSize<public><native>: vector2 = external {}
+      DefaultDesiredSize<public><native>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
       # The horizontal tiling option. Used only during initialization of the
       # widget and not modified by SetTiling.
@@ -3245,7 +3564,7 @@ Temporary<public> := module {
       DefaultVerticalTiling<public><native>: image_tiling = external {}
 
       # Gets the size this widget desired to be displayed in.
-      GetDesiredSize<public><native>(): vector2
+      GetDesiredSize<public><native>(): (/UnrealEngine.com/Temporary/UI:)vector2
 
       # Gets the image to render.
       GetImage<public><native>(): texture
@@ -3257,7 +3576,7 @@ Temporary<public> := module {
       GetTint<public><native>(): color
 
       # Sets the size this widget desired to be displayed in.
-      SetDesiredSize<public><native>(InDesiredSize: vector2): void
+      SetDesiredSize<public><native>(InDesiredSize: (/UnrealEngine.com/Temporary/UI:)vector2): void
 
       # Sets the image to render.
       SetImage<public><native>(InImage: texture): void
@@ -3277,6 +3596,26 @@ Temporary<public> := module {
 
       # `widget` does not consume any input.
       None
+    }
+
+    using { /Verse.org/Native }
+    using { /Verse.org/Simulation }
+    # 2-dimensional vector with `float` components.
+    (/UnrealEngine.com/Temporary/UI:)vector2<public><native> := struct<concrete><computes><persistable> {
+      @editable
+      X<public><native>: float = external {}
+
+      @editable
+      Y<public><native>: float = external {}
+    }
+
+    # 2-dimensional vector with `int` components.
+    (/UnrealEngine.com/Temporary/UI:)vector2i<public><native> := struct<concrete><computes><persistable> {
+      @editable
+      X<public><native>: int = external {}
+
+      @editable
+      Y<public><native>: int = external {}
     }
 
     # `widget` vertical alignment mode.

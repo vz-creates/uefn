@@ -1,0 +1,17 @@
+{
+	"ValkyrieEditorSettings": {
+		"AllowedClasses": {
+			"/Script/EpicGenerationService.EpicGenImageOptions":						{  }
+		},
+		"AllowedEditorPreferencesSections": {
+			"Plugins": {
+				"Names": {
+					"+": [
+						"Third Party Generation Services",
+						"Epic Generation Service"
+					]
+				}
+			}
+		}
+	}
+}

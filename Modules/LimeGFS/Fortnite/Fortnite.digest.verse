@@ -3,7 +3,7 @@ Copyright Epic Games, Inc. All Rights Reserved.
 #################################################
 Generated Digest of Verse API
 DO NOT modify this manually!
-Generated from build: ++Fortnite+Release-43.10-CL-60458657
+Generated from build: ++Fortnite+Release-44.00-CL-61084164
 #################################################
 #>
 
@@ -346,6 +346,8 @@ AI<public> := module {
 
     # Multiplier on the movement speed (value is clamped between 0.5 and 2).
     var MovementSpeedMultiplier<public>: float = external {}
+
+    var<private> DefaultMovementType<protected><native>: movement_type = external {}
   }
 
   @available { MinUploadedAtFNVersion := 3900 }
@@ -649,6 +651,16 @@ Abilities<public> := module {
     var ParticleAttachment<public><native>: fort_ability_attach_socket = external {}
   }
 
+  @available { MinUploadedAtFNVersion := 4310 }
+  # Runs custom Verse logic at one moment of the ability timeline, on the
+  # server. Subclass it and override AbilityPoint, then add the subclass to an
+  # ability. Do not add fort_ability_point itself: it does nothing on its own.
+  fort_ability_point<public><native> := class(fort_ability_timeline_element_point) {
+    # Called once when the timeline reaches Time. Canceled when the ability ends
+    # if it is still running; work started with `spawn` keeps running.
+    AbilityPoint<public><native_callable>(AbilityEffect: ability_effect_component)<suspends>: void = external {}
+  }
+
   @available { MinUploadedAtFNVersion := 4200 }
   # Fires a projectile defined by a projectile_template.
   fort_ability_projectile_point<public><native> := class<concrete>(fort_ability_timeline_element_point) {
@@ -675,6 +687,22 @@ Abilities<public> := module {
   fort_ability_sound_element_span<public><native> := class<concrete>(fort_ability_timeline_element_span) {
     @editable {}
     Sound<public><native>: sound_wave = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4310 }
+  # Runs custom Verse logic over a window of the ability timeline, on the
+  # server. Subclass it and override AbilitySpanStarted and AbilitySpanStopped,
+  # then add the subclass to an ability. Do not add fort_ability_span itself: it
+  # does nothing on its own.
+  fort_ability_span<public><native> := class(fort_ability_timeline_element_span) {
+    # Called when the timeline reaches BeginTime. Canceled when the span stops
+    # if it is still running; work started with `spawn` keeps running.
+    AbilitySpanStarted<public><native_callable>(AbilityEffect: ability_effect_component)<suspends>: void = external {}
+
+    # Called when the timeline reaches EndTime, or when the ability ends first
+    # (including for an EndTime of Inf). Canceled when the ability ends if it is
+    # still running; work started with `spawn` keeps running.
+    AbilitySpanStopped<public><native_callable>(AbilityEffect: ability_effect_component)<suspends>: void = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4200 }
@@ -890,6 +918,9 @@ Abilities<public> := module {
     OnBeginUse<final><override><native>()<transacts>: void
 
     OnEndUse<final><override><native>(Reason: ?cancel_reason)<transacts>: void
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    OnReceive<override>(SceneEvent: scene_event): logic = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4200 }
@@ -1346,6 +1377,7 @@ Armory<public> := module {
 
 # Module import path: /Fortnite.com/Assets
 (/Fortnite.com:)Assets<public> := module {
+  @predicts_compatible
   npc_character_definition<public><native> := class<epic_internal><final><computes> {}
 }
 
@@ -1396,6 +1428,70 @@ Characters<public> := module {
   @experimental
   chicken_template<public> := class<concrete>(entity) {}
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  # The Fortnite Creative mannequin outfit. To dress a Fortnite character in it,
+  # call SetCosmetic(OutfitCosmeticCategory, creative_mannequin_outfit) on the
+  # fort_cosmetic_loadout_component of the character's entity.
+  creative_mannequin_outfit<public> := class<final><concrete>(fort_outfit_cosmetic) {
+    Styles<override>: [(/UnrealEngine.com:)Characters.Cosmetics.cosmetic_style]castable_concrete_subtype(
+      (/UnrealEngine.com:)Characters.Cosmetics.cosmetic_prefab
+    ) = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # The prefab for the feminine large body type. To make an outfit with this
+  # body type, make a prefab in the editor based on it, remove its existing mesh
+  # component (a placeholder cube), add a mesh component with your mesh, then
+  # subclass fort_outfit_cosmetic in Verse and map DefaultCosmeticStyle to your
+  # prefab in Styles. An entity has only one component of each type, so the
+  # placeholder has to be removed before the new mesh component is added.
+  feminine_large_outfit_template<public> := class<concrete>(fort_outfit_cosmetic_prefab) {
+    DescriptionComponent<override>: description_component = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # The prefab for the feminine medium body type. To make an outfit with this
+  # body type, make a prefab in the editor based on it, remove its existing mesh
+  # component (a placeholder cube), add a mesh component with your mesh, then
+  # subclass fort_outfit_cosmetic in Verse and map DefaultCosmeticStyle to your
+  # prefab in Styles. An entity has only one component of each type, so the
+  # placeholder has to be removed before the new mesh component is added.
+  feminine_medium_outfit_template<public> := class<concrete>(fort_outfit_cosmetic_prefab) {
+    DescriptionComponent<override>: description_component = external {}
+  }
+
+  using { /UnrealEngine.com }
+  using { /Verse.org/Native }
+  using { /Verse.org/Presentation }
+  using { /Verse.org/SceneGraph }
+  using { /Verse.org/Simulation }
+  # Verse path: /Fortnite.com/Characters
+  @available { MinUploadedAtFNVersion := 4300 }
+  # Component encapsulating an amplified launch impulse when jumping from a
+  # ledge while sprinting
+  fort_boosted_jump_component<public><native> := class<epic_internal><final_super>(component, enableable) {
+    BoostedJumpEvent<public><native>: listenable(entity) = external {}
+
+    Disable<native><override>(): void
+
+    Enable<native><override>(): void
+
+    IsEnabled<native><override>()<transacts><decides>: void
+
+    SetHorizontalVelocity<public><native>(NewHorizontalVelocity: float)<transacts>: void
+
+    SetVerticalVelocity<public><native>(NewVerticalVelocity: float)<transacts>: void
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Horizontal velocity the character is instantly boosted to when performing
+    # a boosted jump, in cm/s.
+    var<private> HorizontalVelocity<public><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Vertical jump velocity during a boosted jump, in cm/s.
+    var<private> VerticalVelocity<public><native>: float = external {}
+  }
+
   using { /Fortnite.com/Game }
   using { /UnrealEngine.com/Temporary/SpatialMath }
   using { /Verse.org/SpatialMath }
@@ -1434,6 +1530,11 @@ Characters<public> := module {
     # Returns the entity associated with this `fort_character`. Use this when
     # interacting with APIs that require an `entity` reference.
     GetEntity<public>()<transacts><decides>: entity
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the transform this `fort_character` is looking or aiming from,
+    # with identity scale.
+    GetGlobalViewTransform<public>()<transacts>: (/Verse.org/SpatialMath:)transform
 
     # Returns a ‘fort_character’s linear velocity in meters/second.
     GetLinearVelocity<public>()<reads>: (/Verse.org/SpatialMath:)vector3
@@ -1523,16 +1624,50 @@ Characters<public> := module {
       Position: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       Rotation: (/UnrealEngine.com/Temporary/SpatialMath:)rotation
     )<transacts><decides>: void
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Teleports this `fort_character` to the provided `Position` and applies the
+    # yaw and pitch of `Rotation`. Will fail if the `Position` specified is e.g.
+    # outside of the playspace or specifies a place where the character
+    # cannot fit.
+    TeleportTo<public>(
+      Position: (/Verse.org/SpatialMath:)vector3,
+      Rotation: (/Verse.org/SpatialMath:)rotation
+    )<transacts><decides>: void
   }
 
-  using { /Verse.org/Native }
-  using { /Verse.org/SceneGraph }
-  using { /Verse.org/Simulation }
-  # Verse path: /Fortnite.com/Characters
+  @available { MinUploadedAtFNVersion := 4400 }
+  # The Fortnite cosmetic component. Takes the place of cosmetic_component on an
+  # entity. Subclasses such as fort_outfit_cosmetic_component add the data for a
+  # kind of cosmetic.
+  fort_cosmetic_component<public><native> := class<epic_internal>(
+    (/UnrealEngine.com:)Characters.Cosmetics.cosmetic_component
+  ) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Dresses the Fortnite character linked to this entity with the loadout's
+  # outfit, using the full Fortnite character customization.
+  # Players are re-dressed in place on top of their own loadout, which is
+  # left untouched.
+  # NPCs spawned by fort_npc_component are re-dressed in place, and their later
+  # spawns wear the outfit.
+  # This component requires linking to a Fortnite character.
+  fort_cosmetic_loadout_component<public><native> := class<epic_internal><final>(
+    (/UnrealEngine.com:)Characters.Cosmetics.cosmetic_loadout_component
+  ) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # The entity prefab for a Fortnite cosmetic: a cosmetic_prefab whose cosmetic
+  # component is a fort_cosmetic_component.
+  fort_cosmetic_prefab<public><native> := class<epic_internal><concrete>(
+    (/UnrealEngine.com:)Characters.Cosmetics.cosmetic_prefab
+  ) {
+    CosmeticComponent<override>: fort_cosmetic_component = external {}
+  }
+
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Component encapsulating crouch settings to drive Fortnite crouched movement
-  fort_crouch_component<public><native> := class<epic_internal><final_super>(component, enableable) {
+  fort_crouch_component<public><native> := class<epic_internal><final_super>(component, enableable, fort_strafeable) {
     Disable<native><override>(): void
 
     Enable<native><override>(): void
@@ -1543,15 +1678,42 @@ Characters<public> := module {
 
     IsEnabled<native><override>()<transacts><decides>: void
 
-    SetCrouchSpeed<public><native>(NewCrouchSpeed: float)<transacts>: void
+    SetBackwardSpeedModifier<native><override>(NewBackwardSpeedModifier: float)<transacts>: void
+
+    SetCrouchJogSpeed<public><native>(NewCrouchJogSpeed: float)<transacts>: void
+
+    SetCrouchRunSpeed<public><native>(NewCrouchRunSpeed: float)<transacts>: void
+
+    SetCrouchWalkSpeed<public><native>(NewCrouchWalkSpeed: float)<transacts>: void
+
+    SetSidewaysSpeedModifier<native><override>(NewSidewaysSpeedModifier: float)<transacts>: void
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 1.000000 } }
+    # Ground speed multiplier, from 0.0 to 1.0, while moving backwards crouched.
+    var BackwardSpeedModifier<override><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 1.000000 } }
+    # Ground speed multiplier, from 0.0 to 1.0, while moving sideways crouched.
+    var SidewaysSpeedModifier<override><native>: float = external {}
 
     @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
-    # Movement speed while crouched, in cm/s.
-    var<private> CrouchSpeed<public><native>: float = external {}
+    # Ground speed while jogging crouched, in cm/s. The character is always
+    # running when moving forward, so this applies when it isn't, such
+    # as backward.
+    var<private> CrouchJogSpeed<public><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Ground speed while running crouched, in cm/s. By default, the character is
+    # always considered to be running when moving forward, so this is the
+    # forward crouched speed.
+    var<private> CrouchRunSpeed<public><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Ground speed while walking crouched, in cm/s.
+    var<private> CrouchWalkSpeed<public><native>: float = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Component encapsulating Down But Not Out settings for a Fortnite character
   fort_down_but_not_out_component<public><native> := class<epic_internal><final_super>(component, enableable) {
     Disable<native><override>(): void
@@ -1590,7 +1752,6 @@ Characters<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Component encapsulating a deployable glider providing steerable,
   # speed-limited descent
   fort_glide_component<public><native> := class<epic_internal><final_super>(component, enableable) {
@@ -1644,7 +1805,31 @@ Characters<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
+  # Component encapsulating traversal over low obstacles at full forward speed
+  fort_hurdle_component<public><native> := class<epic_internal><final_super>(component, enableable) {
+    Disable<native><override>(): void
+
+    Enable<native><override>(): void
+
+    HurdleEvent<public><native>: listenable(entity) = external {}
+
+    IsEnabled<native><override>()<transacts><decides>: void
+
+    SetAutoHurdle<public><native>(NewAutoHurdle: logic)<transacts>: void
+
+    SetHurdleOverJumpableObjects<public><native>(NewHurdleOverJumpableObjects: logic)<transacts>: void
+
+    @editable {}
+    # Whether the character automatically hurdles.
+    var<private> AutoHurdle<public><native>: logic = external {}
+
+    @editable {}
+    # Whether the character can hurdle over low obstacles when they can be
+    # jumped over.
+    var<private> HurdleOverJumpableObjects<public><native>: logic = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4300 }
   # Component encapsulating jumping settings to drive Fortnite movement settings
   fort_jump_component<public><native> := class<epic_internal><final_super>(component, enableable) {
     Disable<native><override>(): void
@@ -1677,23 +1862,44 @@ Characters<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Component encapsulating base movement capability: ground speeds and airborne
   # directional control
-  fort_locomotion_component<public><native> := class<epic_internal><final_super>(component) {
+  fort_locomotion_component<public><native> := class<epic_internal><final_super>(
+    component,
+    fort_strafeable,
+    enableable
+  ) {
+    Disable<native><override>(): void
+
+    Enable<native><override>(): void
+
     EnterInAirEvent<public><native>: listenable(entity) = external {}
 
     ExitInAirEvent<public><native>: listenable(entity) = external {}
+
+    IsEnabled<native><override>()<transacts><decides>: void
 
     SetAcceleration<public><native>(NewAcceleration: float)<transacts>: void
 
     SetAirControl<public><native>(NewAirControl: float)<transacts>: void
 
+    SetBackwardSpeedModifier<native><override>(NewBackwardSpeedModifier: float)<transacts>: void
+
+    SetJogSpeed<public><native>(NewJogSpeed: float)<transacts>: void
+
     SetRunSpeed<public><native>(NewRunSpeed: float)<transacts>: void
 
-    SetSprintSpeed<public><native>(NewSprintSpeed: float)<transacts>: void
+    SetSidewaysSpeedModifier<native><override>(NewSidewaysSpeedModifier: float)<transacts>: void
 
     SetWalkSpeed<public><native>(NewWalkSpeed: float)<transacts>: void
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 1.000000 } }
+    # Ground speed multiplier, from 0.0 to 1.0, while moving backwards.
+    var BackwardSpeedModifier<override><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 1.000000 } }
+    # Ground speed multiplier, from 0.0 to 1.0, while moving sideways.
+    var SidewaysSpeedModifier<override><native>: float = external {}
 
     @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 100000.000000 } }
     # Sets the maximum acceleration, which is the rate of change of velocity.
@@ -1705,16 +1911,15 @@ Characters<public> := module {
     var<private> AirControl<public><native>: float = external {}
 
     @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
-    # Ground speed while moving without sprinting, in cm/s. The character is
-    # always sprinting when moving forward, so this applies when it isn't, such
-    # as backwards.
-    var<private> RunSpeed<public><native>: float = external {}
+    # Ground speed while jogging, in cm/s. The character is always running when
+    # moving forward, so this applies when it isn't, such as backward.
+    var<private> JogSpeed<public><native>: float = external {}
 
     @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
-    # Ground speed while sprinting, in cm/s. By default, the character is always
-    # considered to be sprinting when moving forward, so this is the
+    # Ground speed while running, in cm/s. By default, the character is always
+    # considered to be running when moving forward, so this is the
     # forward speed.
-    var<private> SprintSpeed<public><native>: float = external {}
+    var<private> RunSpeed<public><native>: float = external {}
 
     @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
     # Minimum movement speed (cm/s) the character can move. Clamps at 0.0.
@@ -1722,7 +1927,117 @@ Characters<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
+  # Component encapsulating traversal onto ledges above hurdle height
+  fort_mantle_component<public><native> := class<epic_internal><final_super>(component, enableable) {
+    Disable<native><override>(): void
+
+    Enable<native><override>(): void
+
+    IsEnabled<native><override>()<transacts><decides>: void
+
+    MantleEvent<public><native>: listenable(entity) = external {}
+
+    SetMinLedgeHeight<public><native>(NewMinLedgeHeight: float)<transacts>: void
+
+    SetMinLedgeHeightInWater<public><native>(NewMinLedgeHeightInWater: float)<transacts>: void
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Minimum ledge height the character can mantle onto, in cm.
+    var<private> MinLedgeHeight<public><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Minimum ledge height the character can mantle onto while in water, in cm.
+    var<private> MinLedgeHeightInWater<public><native>: float = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # A Fortnite outfit. A fort_cosmetic_loadout_component dresses the Fortnite
+  # character linked to its entity in it. To make one, subclass it and map
+  # DefaultCosmeticStyle in Styles to a prefab made in the editor based on a
+  # body type template such as masculine_medium_outfit_template. The template
+  # the prefab is based on sets the body type.
+  fort_outfit_cosmetic<public><native> := class<abstract>((/UnrealEngine.com:)Characters.Cosmetics.cosmetic) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # The Fortnite cosmetic component of an outfit. Also stores the outfit's face
+  # for native code.
+  fort_outfit_cosmetic_component<public><native> := class<epic_internal><final>(fort_cosmetic_component) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # The entity prefab for a Fortnite outfit: a fort_cosmetic_prefab whose
+  # cosmetic component is a fort_outfit_cosmetic_component.
+  fort_outfit_cosmetic_prefab<public><native> := class<epic_internal><concrete>(fort_cosmetic_prefab) {
+    CosmeticComponent<override>: fort_outfit_cosmetic_component = external {}
+
+    MeshComponent<public><native>: mesh_component = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4300 }
+  # The entity prefab to customize a player character
+  fort_player_character<public><native> := class<concrete>(entity) {
+    # Grants an amplified vertical and horizontal launch when jumping from a
+    # ledge while sprinting.
+    BoostedJumpComponent<public><native>: fort_boosted_jump_component = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Holds the cosmetics applied to the character, one per cosmetic category.
+    # Without a cosmetic, the character keeps the player's own look.
+    CosmeticLoadoutComponent<public><native>: (/UnrealEngine.com:)Characters.Cosmetics.cosmetic_loadout_component = external {}
+
+    # Grants a crouched stance with a reduced movement speed and
+    # collision profile.
+    CrouchComponent<public><native>: fort_crouch_component = external {}
+
+    # Provides the name and descriptions representing this character in
+    # developer-facing UI.
+    DescriptionComponent<public><native>: description_component = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Grants a downed state in place of elimination, providing reduced-speed
+    # crawling and a revive window for teammates.
+    DownButNotOutComponent<public><native>: fort_down_but_not_out_component = external {}
+
+    # Grants a deployable glider providing steerable, speed-limited descent.
+    GlideComponent<public><native>: fort_glide_component = external {}
+
+    # Grants traversal over low obstacles without loss of forward speed.
+    HurdleComponent<public><native>: fort_hurdle_component = external {}
+
+    # Provides the icon representing this character in developer-facing UI.
+    IconComponent<public><native>: icon_component = external {}
+
+    # Grants a vertical launch.
+    JumpComponent<public><native>: fort_jump_component = external {}
+
+    # Core locomotion for the character, which includes ground movement
+    # and falling.
+    LocomotionComponent<public><native>: fort_locomotion_component = external {}
+
+    # Grants traversal onto ledges above hurdle height.
+    MantleComponent<public><native>: fort_mantle_component = external {}
+
+    # Enables possession and control of this character.
+    PossessableComponent<public><native>: possessable_component = external {}
+
+    # Grants controlled free-fall.
+    SkydiveComponent<public><native>: fort_skydive_component = external {}
+
+    # Grants a momentum-preserving slide out of a run.
+    SlideComponent<public><native>: fort_slide_component = external {}
+
+    # Grants Sprint: a raised movement speed sustained by energy.
+    SprintComponent<public><native>: fort_sprint_component = external {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Faces the owner's camera direction, or a target when locked. Remove to
+    # face the movement direction.
+    StrafeComponent<public><native>: fort_strafe_component = external {}
+
+    # Grants the character the ability to traverse water at the surface.
+    SwimComponent<public><native>: fort_swim_component = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4300 }
   # Component encapsulating free-fall descent with lateral steering and a capped
   # fall speed
   fort_skydive_component<public><native> := class<epic_internal><final_super>(component, enableable) {
@@ -1736,33 +2051,159 @@ Characters<public> := module {
 
     IsEnabled<native><override>()<transacts><decides>: void
 
-    SetLateralFriction<public><native>(NewLateralFriction: float)<transacts>: void
+    SetDivingLateralFriction<public><native>(NewDivingLateralFriction: float)<transacts>: void
+
+    SetDivingMaxLateralSpeed<public><native>(NewDivingMaxLateralSpeed: float)<transacts>: void
+
+    SetDivingTerminalVelocity<public><native>(NewDivingTerminalVelocity: float)<transacts>: void
+
+    SetFreeFallLateralFriction<public><native>(NewFreeFallLateralFriction: float)<transacts>: void
+
+    SetFreeFallMaxLateralSpeed<public><native>(NewFreeFallMaxLateralSpeed: float)<transacts>: void
+
+    SetFreeFallTerminalVelocity<public><native>(NewFreeFallTerminalVelocity: float)<transacts>: void
 
     SetMaxAcceleration<public><native>(NewMaxAcceleration: float)<transacts>: void
 
-    SetMaxLateralSpeed<public><native>(NewMaxLateralSpeed: float)<transacts>: void
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 100.000000 } }
+    # Horizontal friction applied while diving, damping lateral drift.
+    var<private> DivingLateralFriction<public><native>: float = external {}
 
-    SetTerminalVelocity<public><native>(NewTerminalVelocity: float)<transacts>: void
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Maximum horizontal speed while diving, in cm/s.
+    var<private> DivingMaxLateralSpeed<public><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Maximum downward speed while diving straight down, in cm/s. Blended with
+    # FreeFallTerminalVelocity by dive angle.
+    var<private> DivingTerminalVelocity<public><native>: float = external {}
 
     @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 100.000000 } }
-    # Horizontal friction applied while skydiving, damping lateral drift.
-    var<private> LateralFriction<public><native>: float = external {}
+    # Horizontal friction applied while free falling without diving, damping
+    # lateral drift.
+    var<private> FreeFallLateralFriction<public><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Maximum horizontal speed while free falling without diving, in cm/s.
+    var<private> FreeFallMaxLateralSpeed<public><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Maximum downward speed while free falling without diving, in cm/s.
+    var<private> FreeFallTerminalVelocity<public><native>: float = external {}
 
     @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 100000.000000 } }
     # Maximum acceleration achievable while skydiving, in cm/s^2.
     var<private> MaxAcceleration<public><native>: float = external {}
-
-    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
-    # Maximum horizontal speed while skydiving, in cm/s.
-    var<private> MaxLateralSpeed<public><native>: float = external {}
-
-    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
-    # Maximum downward speed while skydiving, in cm/s.
-    var<private> TerminalVelocity<public><native>: float = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
+  # Component encapsulating a momentum-preserving slide with optional
+  # slide-kick functionality
+  fort_slide_component<public><native> := class<epic_internal><final_super>(component, enableable) {
+    Disable<native><override>(): void
+
+    Enable<native><override>(): void
+
+    EnterSlideEvent<public><native>: listenable(entity) = external {}
+
+    ExitSlideEvent<public><native>: listenable(entity) = external {}
+
+    IsEnabled<native><override>()<transacts><decides>: void
+
+    SetMaxSlideSpeed<public><native>(NewMaxSlideSpeed: float)<transacts>: void
+
+    SetSlideKick<public><native>(NewSlideKick: logic)<transacts>: void
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Maximum speed the character can reach while sliding, in cm/s. At or below
+    # the minimum slide speed (400 by default), the character cannot slide.
+    var<private> MaxSlideSpeed<public><native>: float = external {}
+
+    @editable {}
+    # If true, the character's slide impacts enemies, performing Slide
+    # Kick damage.
+    var<private> SlideKick<public><native>: logic = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4300 }
+  # Component encapsulating sprint settings to drive Fortnite sprinting movement
+  fort_sprint_component<public><native> := class<epic_internal><final_super>(component, enableable) {
+    Disable<native><override>(): void
+
+    Enable<native><override>(): void
+
+    EnterSprintEvent<public><native>: listenable(entity) = external {}
+
+    ExitSprintEvent<public><native>: listenable(entity) = external {}
+
+    IsEnabled<native><override>()<transacts><decides>: void
+
+    SetShoulderBash<public><native>(NewShoulderBash: logic)<transacts>: void
+
+    SetSprintAcceleration<public><native>(NewAcceleration: float)<transacts>: void
+
+    SetSprintEnergyCost<public><native>(NewSprintEnergyCost: float)<transacts>: void
+
+    SetSprintJumpEnergyCost<public><native>(NewSprintJumpEnergyCost: float)<transacts>: void
+
+    SetSprintSpeed<public><native>(NewSprintSpeed: float)<transacts>: void
+
+    @editable {}
+    # Determines if a character can shoulder bash through closed doors
+    # while sprinting.
+    var<private> ShoulderBash<public><native>: logic = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 100000.000000 } }
+    # Sets the maximum acceleration, which is the rate of change of velocity.
+    var<private> SprintAcceleration<public><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Energy consumption per second, when actively Sprinting.
+    var<private> SprintEnergyCost<public><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Energy consumed each time the character jumps while sprinting.
+    var<private> SprintJumpEnergyCost<public><native>: float = external {}
+
+    @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
+    # Ground speed while sprinting, in cm/s.
+    var<private> SprintSpeed<public><native>: float = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Without this component, characters rotate toward their movement direction.
+  # When enabled, a possessed character faces its owner's camera direction, or a
+  # valid TargetLock when one is set.
+  fort_strafe_component<public><native> := class<epic_internal><final_super>(component, enableable) {
+    Disable<native><override>(): void
+
+    Enable<native><override>(): void
+
+    IsEnabled<native><override>()<transacts><decides>: void
+
+    SetTargetLock<public><native>(NewTargetLock: ?entity)<transacts>: void
+
+    @editable
+    # When set to an entity with a transform_component, faces that entity while
+    # strafing. Otherwise, uses the owner's camera direction if possessed.
+    var<private> TargetLock<public><native>: ?entity = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4300 }
+  # Implemented by movement components whose ground speed depends on the angle
+  # between the movement direction and the character's facing. Applies while
+  # jogging or running; walking keeps full speed.
+  fort_strafeable<public><native> := interface<epic_internal> {
+    SetBackwardSpeedModifier<public>(NewBackwardSpeedModifier: float)<transacts>: void
+
+    SetSidewaysSpeedModifier<public>(NewSidewaysSpeedModifier: float)<transacts>: void
+
+    var<private> BackwardSpeedModifier<public>: float
+
+    var<private> SidewaysSpeedModifier<public>: float
+  }
+
+  @available { MinUploadedAtFNVersion := 4300 }
   # Component encapsulating surface water traversal with a dedicated
   # movement speed
   fort_swim_component<public><native> := class<epic_internal><final_super>(component, enableable) {
@@ -1781,6 +2222,34 @@ Characters<public> := module {
     @editable_number(float) { MinValue := option { 0.000000 }; MaxValue := option { 10000.000000 } }
     # Maximum speed while swimming, in cm/s.
     var<private> SwimSpeed<public><native>: float = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @export_metadata { Category := "NavigationRequirements"; Key := "Phoebe"; Value := "" }
+  @experimental
+  # The entity prefab for a creator customizable guard
+  guard_template<public> := class<concrete>(entity) {}
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # The prefab for the masculine large body type. To make an outfit with this
+  # body type, make a prefab in the editor based on it, remove its existing mesh
+  # component (a placeholder cube), add a mesh component with your mesh, then
+  # subclass fort_outfit_cosmetic in Verse and map DefaultCosmeticStyle to your
+  # prefab in Styles. An entity has only one component of each type, so the
+  # placeholder has to be removed before the new mesh component is added.
+  masculine_large_outfit_template<public> := class<concrete>(fort_outfit_cosmetic_prefab) {
+    DescriptionComponent<override>: description_component = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # The prefab for the masculine medium body type. To make an outfit with this
+  # body type, make a prefab in the editor based on it, remove its existing mesh
+  # component (a placeholder cube), add a mesh component with your mesh, then
+  # subclass fort_outfit_cosmetic in Verse and map DefaultCosmeticStyle to your
+  # prefab in Styles. An entity has only one component of each type, so the
+  # placeholder has to be removed before the new mesh component is added.
+  masculine_medium_outfit_template<public> := class<concrete>(fort_outfit_cosmetic_prefab) {
+    DescriptionComponent<override>: description_component = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
@@ -2069,6 +2538,7 @@ Devices<public> := module {
     }
 
     using { /UnrealEngine.com/Temporary/SpatialMath }
+    using { /Verse.org/SpatialMath }
     # A structure for defining Bezier interpolation parameters.
     # See https://en.wikipedia.org/wiki/B%C3%A9zier_curve for more info on
     # Bezier curves.
@@ -2098,16 +2568,24 @@ Devices<public> := module {
     keyframe_delta<public><native> := struct {
       # Target position of the `creative_prop`. This is a world-space coordinate
       # in cm, with the initial position of the `creative_prop` acting as
-      # coordinate (0,0).
-      DeltaLocation<public><native>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
+      # coordinate (0,0). It is added to the translation of `DeltaTransform`.
+      DeltaLocation<public><native>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
 
       # Target rotation for the `creative_prop`. Rotations are relative to the
-      # starting rotation of the `creative_prop`
-      DeltaRotation<public><native>: (/UnrealEngine.com/Temporary/SpatialMath:)rotation
+      # starting rotation of the `creative_prop`. It is applied first, followed
+      # by the rotation of `DeltaTransform`.
+      DeltaRotation<public><native>: (/UnrealEngine.com/Temporary/SpatialMath:)rotation = external {}
 
       # Target scale for the `creative_prop`. Scale is multiplicative to the
-      # starting Scale of the `creative_prop`
+      # starting Scale of the `creative_prop`. It is multiplied with the scale
+      # of `DeltaTransform`.
       DeltaScale<public><native>: (/UnrealEngine.com/Temporary/SpatialMath:)vector3 = external {}
+
+      # Target transform delta for the `creative_prop`, in world space and cm.
+      # It is combined with the other deltas: the translation is added to
+      # `DeltaLocation`, the rotation is applied after `DeltaRotation`, and the
+      # scale is multiplied with `DeltaScale`.
+      DeltaTransform<public><native>: (/Verse.org/SpatialMath:)transform = external {}
 
       # Interpolation mode for this `keyframe_delta`. See `InterpolationTypes`
       # for standard interpolation options. See `cubic_bezier_parameters` for
@@ -2228,6 +2706,20 @@ Devices<public> := module {
     Rotation: (/UnrealEngine.com/Temporary/SpatialMath:)rotation
   )<transacts>: tuple(?creative_prop, spawn_prop_result)
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Spawns a `creative_prop` at the specified `Position` and `Rotation`.
+  # `Position` and `Rotation` units are in cm. The relative scale defined in the
+  # `creative_prop_asset` will be applied upon spawn.
+  # Returns tuple:
+  #  0: Instance of a `creative_prop`. False if no `creative_prop` could be
+  #     created. See `spawn_prop_result` for failure cases.
+  #  1: Success or failure results.
+  SpawnProp<public><native>(
+    Asset: creative_prop_asset,
+    Position: (/Verse.org/SpatialMath:)vector3,
+    Rotation: (/Verse.org/SpatialMath:)rotation
+  )<transacts>: tuple(?creative_prop, spawn_prop_result)
+
   # Spawns a `creative_prop` at the specified `Transform`. `Units are in cm.
   # Returns tuple:
   #  0: Instance of a `creative_prop`. False if no `creative_prop` could be
@@ -2236,6 +2728,17 @@ Devices<public> := module {
   SpawnProp<public><native>(
     Asset: creative_prop_asset,
     Transform: (/UnrealEngine.com/Temporary/SpatialMath:)transform
+  )<transacts>: tuple(?creative_prop, spawn_prop_result)
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Spawns a `creative_prop` at the specified `Transform`. Units are in cm.
+  # Returns tuple:
+  #  0: Instance of a `creative_prop`. False if no `creative_prop` could be
+  #     created. See `spawn_prop_result` for failure cases.
+  #  1: Success or failure results.
+  SpawnProp<public><native>(
+    Asset: creative_prop_asset,
+    Transform: (/Verse.org/SpatialMath:)transform
   )<transacts>: tuple(?creative_prop, spawn_prop_result)
 
   # Used to set up islands so players will earn Battle Pass XP when they
@@ -3926,6 +4429,7 @@ Devices<public> := module {
     TeleportTo<public>(Transform: (/Verse.org/SpatialMath:)transform)<transacts><decides>: void = external {}
   }
 
+  @predicts_compatible
   # Internal asset for representing creative devices.
   creative_device_asset<public><native> := class<epic_internal><final><computes> {}
 
@@ -4115,6 +4619,7 @@ Devices<public> := module {
     var CanBeDamaged<public>: logic = external {}
   }
 
+  @ignore_constructor_access_specifier
   # Asset used to spawn `creative_prop` instances.
   creative_prop_asset<public><native> := class<epic_internal><final><computes><concrete> {}
 
@@ -6232,6 +6737,14 @@ Devices<public> := module {
     # Sends the `agent` that activated this device.
     ActivationEvent<public>: listenable(agent) = external {}
 
+    # Applies the provided `SpeedEffect` to the `Agent`.
+    ApplyMovementSpeed<public>(Agent: agent, MovementSpeed: movement_modulator_speed): void = external {}
+
+    # Clears movement speed effects from the provided `Agent` applied by
+    # this device.
+    # This does not affect velocity or impulses.
+    ClearMovementSpeed<public>(Agent: agent): void = external {}
+
     # Removes the movement effect from `Agent`.
     Deactivate<public>(Agent: agent)<transacts>: void = external {}
 
@@ -6243,6 +6756,73 @@ Devices<public> := module {
 
     # Enables this device.
     Enable<public>(): void = external {}
+
+    # Changes the color of the device`s base. A color with a `NaN`, `Inf` or
+    # `-Inf` channel is ignored.
+    var BaseColor<public>: color = external {}
+
+    # Determines if the device`s base has collision. Only affects collision
+    # if visible.
+    var DoesBaseCollide<public>: logic = external {}
+
+    # The impulse effect that is applied to an agent who steps on the device.
+    # If a value is not specified, no impulse is applied.
+    var Impulse<public>: ?movement_modulator_impulse = external {}
+
+    # The time, in seconds, after the device is activated before it can be
+    # activated again.
+    # A negative value means that the device never resets.
+    var ResetDelay<public>: float = external {}
+
+    # Determines if non-player agents who step on the device`s base can activate
+    # the device.
+    var ShouldAffectNPCs<public>: logic = external {}
+
+    # Determines if players who step on the device`s base can activate
+    # the device.
+    var ShouldAffectPlayers<public>: logic = external {}
+
+    # Determines if audio and visual effects are applied to agents when the
+    # device is activated.
+    var ShouldPlayActivateEffects<public>: logic = external {}
+
+    # Determines if the VFX are visible.
+    var ShouldPlayBaseVisualEffects<public>: logic = external {}
+
+    # Determines if the base is visible.
+    var ShouldShowBase<public>: logic = external {}
+
+    # The speed multiplier and duration effect that is applied to the agent or
+    # piloted vehicle when the device is stepped on.
+    # If false, no speed effect is applied.
+    var Speed<public>: ?movement_modulator_speed = external {}
+  }
+
+  # Used by `movement_modulator_device.Impulse` to set the impulse effect.
+  movement_modulator_impulse<public> := class {
+    # An impulse applied relative to the forward of the device or agent, as
+    # defined by `ShouldUseInstigatorForward`. Only forward and up are applied.
+    var Impulse<public>: (/Verse.org/SpatialMath:)vector3 = external {}
+
+    # Determines if the `Impulse.Up` applies to physical creative_props.
+    var ShouldApplyUpwardImpulseToProps<public>: logic = external {}
+
+    # If true, `Impulse` is applied relative to the instigator`s forward.
+    # If false, `Impulse` is applied relative to the device`s forward.
+    var ShouldUseInstigatorForward<public>: logic = external {}
+  }
+
+  # Used by `movement_modulator_device.Speed` to set the speed multiplier and
+  # duration of the speed effect.
+  movement_modulator_speed<public> := class {
+    # The time, in seconds, the speed effect lasts on the agent.
+    var Duration<public>: float = external {}
+
+    # The `SpeedMultiplier` value that is applied to the default speed of the
+    # affected agent on activation.
+    # An agent under the effects of the device will not have the new value
+    # applied, if this changes.
+    var SpeedMultiplier<public>: float = external {}
   }
 
   # Used to specify a zone where custom gameplay effects can be applied (e.g.
@@ -11205,19 +11785,16 @@ Devices<public> := module {
 # Module import path: /Fortnite.com/FortHealthPipeline
 FortHealthPipeline<public> := module {
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # The Fortnite Health health pool; identity is fixed to fort_health_tag.
   fort_health<public><native> := class<final><concrete>(health_pool_entry) {
     Tag<override>: health_pool_tag = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Identity tag for the Fortnite Health health pool.
   fort_health_tag<public><native> := class<final>(health_pool_tag) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # The Fortnite Overshield health pool; identity is fixed
   # to fort_overshield_tag.
   fort_overshield<public><native> := class<final><concrete>(health_pool_entry) {
@@ -11227,19 +11804,16 @@ FortHealthPipeline<public> := module {
   using { /UnrealEngine.com/HealthPipeline }
   using { /Verse.org/Native }
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Identity tag for the Fortnite Overshield health pool.
   fort_overshield_tag<public><native> := class<final>(health_pool_tag) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # The Fortnite Shield health pool; identity is fixed to fort_shield_tag.
   fort_shield<public><native> := class<final><concrete>(health_pool_entry) {
     Tag<override>: health_pool_tag = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Identity tag for the Fortnite Shield health pool.
   fort_shield_tag<public><native> := class<final>(health_pool_tag) {}
 }
@@ -11263,11 +11837,18 @@ FortPlayerUtilities<public> := module {
     RespawnRotation: (/UnrealEngine.com/Temporary/SpatialMath:)rotation
   )<transacts>: void
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Respawns the character for `InAgent` at the translation of
+  # `RespawnTransform` and applies the yaw of its rotation.
+  (InAgent: agent).Respawn<public><native>(RespawnTransform: (/Verse.org/SpatialMath:)transform)<transacts>: void
+
   # Returns an `[]player`s currently spectating `InPlayer`.
   (InPlayer: player).GetPlayersSpectating<public><native>()<transacts>: []player
 
   using { /UnrealEngine.com/Temporary/SpatialMath }
+  using { /Verse.org/Native }
   using { /Verse.org/Simulation }
+  using { /Verse.org/SpatialMath }
   # Sends `InPlayer` back to the main game lobby.
   (InPlayer: player).SendToLobby<public><native>()<transacts>: void
 }
@@ -12725,25 +13306,20 @@ Playspaces<public> := module {
 }
 
 @available { MinUploadedAtFNVersion := 4200 }
-@experimental
 # Module import path: /Fortnite.com/SceneGraphCameras
 SceneGraphCameras<public> := module {
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A value interpolator that first accelerates up to a maximum speed, and then
   # decelerates before reaching the target value.
   fort_acceleration_deceleration_camera_value_interpolation_settings<public><native> := class<concrete>(
     fort_camera_value_interpolation_settings
   ) {
-    @experimental
     # The acceleration rate at the start of interpolation.
     Acceleration<public><native>: float = external {}
 
-    @experimental
     # The deceleration rate at the end of interpolation.
     Deceleration<public><native>: float = external {}
 
-    @experimental
     # The maximum speed reachable during interpolation.
     MaxSpeed<public><native>: float = external {}
   }
@@ -12753,78 +13329,63 @@ SceneGraphCameras<public> := module {
   using { /Verse.org/Simulation }
   using { /Verse.org/SpatialMath }
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Camera modifier that attaches the camera to a target entity.
   fort_attach_to_entity_camera_modifier<public><native> := class<concrete>(camera_modifier) {
-    @experimental
     @editable
     # Modify the render rotation to attach to the target's rotation?
     var ShouldFollowOrientation<public><native>: logic = external {}
 
-    @experimental
     @editable
     # Modify the render location to attach to the target's location?
     var ShouldFollowTranslation<public><native>: logic = external {}
 
-    @experimental
     @editable
     # Entity to attach to.
     var TargetEntity<public><native>: entity = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Auto-rotation settings for a boom arm camera modifier.
   fort_auto_rotate_camera_modifier_settings<public><native> := class<concrete> {
-    @experimental
     @editable
     # The direction to re-align towards
     Direction<public><native>: fort_camera_auto_rotate_direction = external {}
 
-    @experimental
     @editable
     # The minimum player-induced/manual rotation in radians, to
     # deactivate auto-rotation.
     DisableThreshold<public><native>: float = external {}
 
-    @experimental
     @editable
     # Interpolation settings to use when re-aligning towards the
     # auto-rotate direction.
     InterpolationSettings<public><native>: fort_camera_value_interpolation_settings = external {}
 
-    @experimental
     @editable
     # Whether to auto-rotate pitch.
     ShouldAutoRotatePitch<public><native>: logic = external {}
 
-    @experimental
     @editable
     # Whether to auto-rotate yaw.
     ShouldAutoRotateYaw<public><native>: logic = external {}
 
-    @experimental
     @editable
     # The time in seconds, to wait before re-aligning.
     WaitTime<public><native>: float = external {}
 
-    @experimental
     @editable
     # Whether to enable auto-rotation
     var IsEnabled<public><native>: logic = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Base class for camera modifiers that frame a target.
   fort_base_framing_camera_modifier<public><native> := class<abstract>(camera_modifier) {
-    @experimental
     @editable
     # Whether to frame the target with the ideal framing immediately on the
     # first frame.
     ShouldInitializeWithIdealFraming<public><native>: logic = external {}
 
-    @experimental
     @editable
     # The size of the dead zone, i.e. the zone inside which the target can
     # freely move.
@@ -12832,7 +13393,6 @@ SceneGraphCameras<public> := module {
     # framing location.
     var DeadZoneScreenSpaceBottom<public><native>: float = external {}
 
-    @experimental
     @editable
     # The size of the dead zone, i.e. the zone inside which the target can
     # freely move.
@@ -12840,7 +13400,6 @@ SceneGraphCameras<public> := module {
     # framing location.
     var DeadZoneScreenSpaceLeft<public><native>: float = external {}
 
-    @experimental
     @editable
     # The size of the dead zone, i.e. the zone inside which the target can
     # freely move.
@@ -12848,7 +13407,6 @@ SceneGraphCameras<public> := module {
     # framing location.
     var DeadZoneScreenSpaceRight<public><native>: float = external {}
 
-    @experimental
     @editable
     # The size of the dead zone, i.e. the zone inside which the target can
     # freely move.
@@ -12856,7 +13414,6 @@ SceneGraphCameras<public> := module {
     # framing location.
     var DeadZoneScreenSpaceTop<public><native>: float = external {}
 
-    @experimental
     @editable
     # The time spent ramping down the reframing after entering the dead zone. If
     # set to zero or a negative value, reframing will immediately stop once the
@@ -12864,17 +13421,14 @@ SceneGraphCameras<public> := module {
     # interpolate towards zero over the specified amount of seconds.
     var DisengageTimeSeconds<public><native>: float = external {}
 
-    @experimental
     @editable
     # The ideal horizontal screen-space position of the target.
     var IdealFramingLocationScreenSpaceLeft<public><native>: float = external {}
 
-    @experimental
     @editable
     # The ideal vertical screen-space position of the target.
     var IdealFramingLocationScreenSpaceUp<public><native>: float = external {}
 
-    @experimental
     @editable
     # If valid, the recentering damping factor will interpolate between
     # LowReframeDampingFactor and ReframeDampingFactor as the target moves
@@ -12883,7 +13437,6 @@ SceneGraphCameras<public> := module {
     # to ReframeDampingFactor.
     var LowReframeDampingFactor<public><native>: ?float = external {}
 
-    @experimental
     @editable
     # The time spent ramping up the reframing after exiting the dead zone. If
     # set to zero or a negative value, reframing will immediately restart once
@@ -12892,12 +13445,10 @@ SceneGraphCameras<public> := module {
     # of seconds.
     var ReengageTimeSeconds<public><native>: float = external {}
 
-    @experimental
     @editable
     # The damping factor for how fast the framing recenters on the target.
     var ReframeDampingFactor<public><native>: float = external {}
 
-    @experimental
     @editable
     # The margins of the soft zone, i.e. the zone inside which the reframing
     # will engage, in order to bring the target back towards the ideal framing
@@ -12907,7 +13458,6 @@ SceneGraphCameras<public> := module {
     # percentages from the edges.
     var SoftZoneScreenSpaceBottom<public><native>: float = external {}
 
-    @experimental
     @editable
     # The margins of the soft zone, i.e. the zone inside which the reframing
     # will engage, in order to bring the target back towards the ideal framing
@@ -12917,7 +13467,6 @@ SceneGraphCameras<public> := module {
     # percentages from the edges.
     var SoftZoneScreenSpaceLeft<public><native>: float = external {}
 
-    @experimental
     @editable
     # The margins of the soft zone, i.e. the zone inside which the reframing
     # will engage, in order to bring the target back towards the ideal framing
@@ -12927,7 +13476,6 @@ SceneGraphCameras<public> := module {
     # percentages from the edges.
     var SoftZoneScreenSpaceRight<public><native>: float = external {}
 
-    @experimental
     @editable
     # The margins of the soft zone, i.e. the zone inside which the reframing
     # will engage, in order to bring the target back towards the ideal framing
@@ -12937,58 +13485,48 @@ SceneGraphCameras<public> := module {
     # percentages from the edges.
     var SoftZoneScreenSpaceTop<public><native>: float = external {}
 
-    @experimental
     # Targets to frame, mapping each target entity to the weight it contributes
     # to the framing calculation.
     var TargetEntities<public>: [entity]float = external {}
 
-    @experimental
     @editable
     # How far ahead to look in time when attempting to anticipate the movement
     # of the target.
     var TargetMovementAnticipationTimeSeconds<public><native>: float = external {}
 
-    @experimental
     @editable
     var WeightedTargets<protected><native>: []fort_weighted_target_entity = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Camera modifier that can rotate the camera in yaw and pitch based on
   # player input.
   fort_boom_arm_camera_modifier<public><native> := class<concrete>(camera_modifier) {
-    @experimental
     @editable
     # Auto rotation settings
     AutoRotateSettings<public><native>: fort_auto_rotate_camera_modifier_settings = external {}
 
-    @experimental
     @editable
     # Interpolation settings to use for changing the boom length based on its
     # pivot's movements.
     BoomLengthInterpolationSettings<public><native>: fort_camera_value_interpolation_settings = external {}
 
-    @experimental
     @editable
     # If true, the boom arm's rotation will add to the existing rotation instead
     # of being absolute.
     IsRotationAdditive<public><native>: logic = external {}
 
-    @experimental
     @editable
     # The offset of the boom. Rotation occurs at the base (i.e. before
     # the offset).
     var BoomOffset<public><native>: (/Verse.org/SpatialMath:)vector3 = external {}
 
-    @experimental
     @editable
     # The maximum amount of backward movement the interpolator can introduce,
     # expressed as a factor of the default boom length. If the value is less
     # than 0.0 then there is no limit.
     var MaxBackwardInterpolationFactor<public><native>: float = external {}
 
-    @experimental
     @editable
     # The maximum amount of forward movement the interpolator can introduce,
     # expressed as a factor of the default boom length. If the value is less
@@ -12997,7 +13535,6 @@ SceneGraphCameras<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   fort_camera_auto_rotate_direction<public><native> := enum<open> {
     Facing
 
@@ -13009,7 +13546,6 @@ SceneGraphCameras<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   fort_camera_offset_space<public><native> := enum<open> {
     CameraSpace
 
@@ -13019,38 +13555,31 @@ SceneGraphCameras<public> := module {
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A camera value interpolator allows a camera modifier to control how a given
   # value is interpolated to a given target.
   fort_camera_value_interpolation_settings<public><native> := class<concrete> {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Camera modifier that pushes the camera out of world collision.
   fort_collision_push_camera_modifier<public><native> := class<concrete>(camera_modifier) {
-    @experimental
     @editable
     # Interpolation settings to use when pulling camera in, towards the
     # pivot point.
     PullInterpolationSettings<public><native>: fort_camera_value_interpolation_settings = external {}
 
-    @experimental
     @editable
     # Interpolation settings to use when pushing camera out, away from the
     # pivot point.
     PushInterpolationSettings<public><native>: fort_camera_value_interpolation_settings = external {}
 
-    @experimental
     @editable
     # Sphere radius to use for collision shape cast.
     var CollisionSphereRadius<public><native>: float = external {}
 
-    @experimental
     @editable
     # Collision will ignore the specified entities only.
     var IgnoreEntities<public><native>: []entity = external {}
 
-    @experimental
     @editable
     # Collision will ignore the specified entities and all their descendants. If
     # an entity is in both arrays, then this one takes precedence as being in
@@ -13058,174 +13587,116 @@ SceneGraphCameras<public> := module {
     # being included, it just doesn't add them.
     var IgnoreEntitiesAndDescendants<public><native>: []entity = external {}
 
-    @experimental
     @editable
     # Global-space offset from the target to the line trace's end.
     var SafeLocationOffset<public><native>: (/Verse.org/SpatialMath:)vector3 = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A value interpolator that uses a spring-mass system to converge towards the
   # target value.
   fort_critical_damper_camera_value_interpolation_settings<public><native> := class<concrete>(
     fort_camera_value_interpolation_settings
   ) {
-    @experimental
     # The damping factor of the spring-mass system.
     DampingFactor<public><native>: float = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
-  # Camera modifier that smooths the camera's rotation using a critically damped
-  # spring. Each axis is damped independently, so a camera can ease into a new
-  # yaw while pitching immediately. A damping factor of zero leaves that
-  # axis undamped.
-  fort_dampen_rotation_camera_modifier<public><native> := class<concrete>(camera_modifier) {
-    @experimental
-    @editable
-    # Damping factor for the camera pitch.
-    var PitchDampingFactor<public><native>: float = external {}
-
-    @experimental
-    @editable
-    # Damping factor for the camera roll.
-    var RollDampingFactor<public><native>: float = external {}
-
-    @experimental
-    @editable
-    # Damping factor for the camera yaw.
-    var YawDampingFactor<public><native>: float = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
-  # Camera modifier that smooths the camera's movement using a critically damped
-  # spring. Each axis is damped independently, so a camera can lag behind
-  # vertically while tracking laterally without delay. A damping factor of zero
-  # leaves that axis undamped.
-  fort_dampen_translation_camera_modifier<public><native> := class<concrete>(camera_modifier) {
-    @experimental
-    @editable
-    # The space the damping axes are measured in.
-    DampenSpace<public><native>: fort_camera_offset_space = external {}
-
-    @experimental
-    @editable
-    # Damping factor for camera movement along the Forward axis.
-    var ForwardDampingFactor<public><native>: float = external {}
-
-    @experimental
-    @editable
-    # Damping factor for camera movement along the Left axis.
-    var LeftDampingFactor<public><native>: float = external {}
-
-    @experimental
-    @editable
-    # Damping factor for camera movement along the Up axis.
-    var UpDampingFactor<public><native>: float = external {}
-  }
-
-  @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Camera modifier that frames a target by moving along a sideways rail
   # (left/right relative to the camera transform) and optionally also up
   # and down.
   fort_dolly_framing_camera_modifier<public><native> := class<concrete>(fort_base_framing_camera_modifier) {
-    @experimental
     @editable
     # Whether the dolly can move horizontally.
     CanMoveHorizontally<public><native>: logic = external {}
 
-    @experimental
     @editable
     # Whether the dolly can move vertically.
     CanMoveVertically<public><native>: logic = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Double infinite impulse response filter interpolator.
   fort_double_infinite_impulse_response_camera_value_interpolation_settings<public> := class<concrete>(
     fort_camera_value_interpolation_settings
   ) {}
 
-  @available { MinUploadedAtFNVersion := 4300 }
+  @available { MinUploadedAtFNVersion := 4400 }
   @experimental
+  # Camera modifier that sets the camera's horizontal field of view, by changing
+  # the lens focal length to match the camera's sensor. Orthographic cameras are
+  # left unchanged.
+  fort_field_of_view_camera_modifier<public><native> := class<concrete>(camera_modifier) {
+    @experimental
+    @editable
+    # Horizontal field of view in radians, specified for an aspect ratio of
+    # 16:9, the same as perspective_camera_component's FieldOfView. Clamped
+    # between 1 and 179 degrees.
+    var FieldOfView<public><native>: float = external {}
+  }
+
+  @available { MinUploadedAtFNVersion := 4300 }
   # Infinite impulse response filter interpolator.
   fort_infinite_impulse_response_camera_value_interpolation_settings<public> := class<concrete>(
     fort_camera_value_interpolation_settings
   ) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Camera modifier that offsets the camera in the specified space.
   fort_offset_camera_modifier<public><native> := class<concrete>(camera_modifier) {
-    @experimental
     @editable
     # The space in which to apply the offset.
     OffsetSpace<public><native>: fort_camera_offset_space = external {}
 
-    @experimental
     @editable
     # The rotation offset to apply to the camera.
     var RotationOffset<public><native>: (/Verse.org/SpatialMath:)rotation = external {}
 
-    @experimental
     @editable
     # The translation offset to apply to the camera.
     var TranslationOffset<public><native>: (/Verse.org/SpatialMath:)vector3 = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Camera modifier that frames a target by rotating in place.
   fort_panning_framing_camera_modifier<public><native> := class<concrete>(fort_base_framing_camera_modifier) {
-    @experimental
     @editable
     # Whether the camera can rotate vertically (pitch).
     CanPitch<public><native>: logic = external {}
 
-    @experimental
     @editable
     # Whether the camera can rotate laterally (yaw).
     CanYaw<public><native>: logic = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A simple value interpolator that immediately "pops" to the target value.
   fort_pop_value_camera_value_interpolation_settings<public><native> := class<concrete>(
     fort_camera_value_interpolation_settings
   ) {}
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Camera modifier that sets the camera's rotation, replacing whatever the
   # camera state arrived with rather than offsetting it. The rotation is always
   # in global-space.
   fort_set_rotation_camera_modifier<public><native> := class<concrete>(camera_modifier) {
-    @experimental
     @editable
     # The global-space rotation to set on the camera.
     var Rotation<public><native>: (/Verse.org/SpatialMath:)rotation = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # Camera modifier that sets the camera's translation, replacing whatever the
   # camera state arrived with rather than offsetting it. The translation is
   # always in global-space.
   fort_set_translation_camera_modifier<public><native> := class<concrete>(camera_modifier) {
-    @experimental
     @editable
     # The global-space translation to set on the camera.
     var Translation<public><native>: (/Verse.org/SpatialMath:)vector3 = external {}
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
-  @experimental
   # A target entity paired with the weight it contributes to a
   # framing calculation.
   fort_weighted_target_entity<public><native> := struct<concrete> {
@@ -13295,9 +13766,7 @@ Teams<public> := module {
   }
 }
 
-# Verse path: /Fortnite.com
-# Module import path: /Fortnite.com/UI
-(/Fortnite.com:)UI<public> := module {
+UI<public> := module {
   @deprecated { Message := "Use `fort_playspace.GetHUDController().HideElements()` instead." }
   # Deprecated. This function affects all players. Please
   # use `fort_playspace.GetHUDController().HideElements()`.
@@ -13318,6 +13787,222 @@ Teams<public> := module {
 
   # Get the `fort_hud_controller` for the current `fort_playspace`.
   (Playspace: fort_playspace).GetHUDController<public><native>(): fort_hud_controller
+
+  using { /Verse.org/Native }
+  # Verse path: /Fortnite.com/UI
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Module import path: /Fortnite.com/UI/Map
+  Map<public> := module {
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Adds a `map_layer` to the simulation entity. Registered layers are dropped
+    # when the round ends, add them again for the next round. Returns an error
+    # if the layer is already registered or the entity is not in a world.
+    (Entity: entity).AddMapLayer<public><native>(
+      Layer: map_layer(has_map_member_info)
+    ): result(void, add_map_layer_error)
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Returns the registered map layers on the simulation entity. They are the
+    # live layers, only the concrete `member_info` is erased.
+    (Entity: entity).GetMapLayers<public><native>()<reads>: []map_layer(has_map_member_info)
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Removes a `map_layer` from the simulation entity. Returns an error if the
+    # layer is not registered.
+    (Entity: entity).RemoveMapLayer<public><native>(
+      Layer: map_layer(has_map_member_info)
+    ): result(void, remove_map_layer_error)
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Error returned when a layer cannot be added.
+    add_map_layer_error<public> := class<computes> {}
+
+    using { /Verse.org/AgentGroup }
+    using { /Verse.org/Assets }
+    using { /Verse.org/Native }
+    using { /Verse.org/SceneGraph }
+    using { /Verse.org/Simulation }
+    using { /Verse.org/SpatialMath }
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Per member settings for a `map_layer`.
+    has_map_member_info<public><native> := interface(member_info_interface) {
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Appearance for this member instead of the layer appearance. Unset uses
+      # the layer appearance. An appearance with a `NaN`, `Inf` or `-Inf` value,
+      # or with a zoom factor that is not greater than `0.0`, is ignored, the
+      # member gets the layer appearance.
+      Appearance<public>: ?map_appearance = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Complete appearance of the map. The winning layer supplies all of it.
+    map_appearance<public><native> := struct<concrete><computes> {
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Material masking the map image. Unset applies no mask. The live capture
+      # ignores it.
+      MaskedMaterial<public><native>: ?material = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Opacity of the map. The valid range is between `0.0` and `1.0`, other
+      # values are clamped. An appearance with a `NaN`, `Inf` or `-Inf` opacity
+      # is ignored when set on a layer.
+      Opacity<public><native>: float = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Whether the minimap rotates with the player.
+      RotationMode<public><native>: map_rotation_mode = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Shape of the minimap panel.
+      Shape<public><native>: map_shape = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Whether the game info panel on the full screen map is shown.
+      ShowInfoPanel<public><native>: logic = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Opacity of the map while the character is moving. The valid range is
+      # between `0.0` and `1.0`, other values are clamped. An appearance with a
+      # `NaN`, `Inf` or `-Inf` walking opacity is ignored when set on a layer.
+      # Unset keeps the default opacity.
+      WalkingOpacity<public><native>: ?float = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # How zoomed in the minimap is.
+      Zoom<public><native>: map_zoom = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Map image rendered live from the world.
+    map_capture_source<public><native> := class<final>(map_source) {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # A map shown to the members of a group in place of the island map: what it
+    # shows - `View`, how it looks - `Appearance` and its rank - `Priority`.
+    # Layers do not stack. Each agent sees one layer, the enabled one with the
+    # highest `Priority` whose group holds them.
+    map_layer<public><native>(member_info: subtype(has_map_member_info)) := class<final><unique>(enableable) {
+      # Stops this layer applying without unregistering it.
+      Disable<override><native>(): void
+
+      # Allows this layer to apply.
+      Enable<override><native>(): void
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Who sees this map.
+      Group<public>: agent_group_interface(member_info)
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Succeeds when this layer supplies the map the agent sees. Fails if
+      # another source or the island map does.
+      IsActiveFor<public><native>(Agent: agent)<decides><reads>: void
+
+      # Succeeds if this layer is enabled. Fails if it is disabled.
+      IsEnabled<override><native>()<transacts><decides>: void
+
+      (/Fortnite.com/UI/Map/map_layer:)UI_Map_map_layer_Variance<private>(): tuple(member_info) = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Appearance for the whole group. Setting an appearance with a `NaN`,
+      # `Inf` or `-Inf` opacity, walking opacity or zoom factor, or with a zoom
+      # factor that is zero or negative, is ignored.
+      var Appearance<public>: map_appearance = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Highest priority wins. Between equal priorities the source that most
+      # recently became active for the agent wins: registered, enabled or
+      # holding the agent later. Map Controller devices take part in the same
+      # ordering. Setting it to `NaN`, `Inf` or `-Inf` is ignored.
+      var Priority<public>: float = external {}
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # The image and the area it covers. Every layer supplies one. Setting a
+      # view with a `NaN`, `Inf` or `-Inf` center component, or with a width
+      # that is `NaN`, `Inf`, `-Inf`, zero or negative, is ignored.
+      var View<public>: map_source = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Map image taken from a material.
+    map_material_source<public><native> := class<final>(map_source) {
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Material to show as the map.
+      Material<public><native>: material
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    @import_as("/*.Emap_rotation_mode")
+    # Whether the minimap rotates with the player.
+    map_rotation_mode<public><native> := enum<open> {
+      # Leaves the rotation to the player setting.
+      Default
+
+      # The minimap keeps a fixed orientation.
+      Off
+
+      # The minimap rotates to match the player's facing direction.
+      On
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    @import_as("/*.Emap_shape")
+    # Shape of the minimap panel.
+    map_shape<public><native> := enum<open> {
+      # Circular panel.
+      Circular
+
+      # Leaves the shape to the player setting.
+      Default
+
+      # Square panel.
+      Square
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Base for the places a map image can come from, and the area it covers.
+    map_source<public><native> := class<epic_internal><abstract> {
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Center of the area in world space. A view with a `NaN`, `Inf` or `-Inf`
+      # component in its center is ignored when set on a layer.
+      Center<public><native>: (/Verse.org/SpatialMath:)vector3
+
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Length and width (in centimeters) of the square area the map covers.
+      # Must be greater than `0.0`. A view with a `NaN`, `Inf`, `-Inf`, zero or
+      # negative width is ignored when set on a layer.
+      Width<public><native>: float = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Map image taken from a texture.
+    map_texture_source<public><native> := class<final>(map_source) {
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Texture to show as the map.
+      Image<public><native>: texture
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Base for the ways of expressing zoom.
+    map_zoom<public><native> := class<epic_internal><abstract><computes> {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Zoom by an explicit multiplier. A larger number means a higher level
+    # of zoom.
+    map_zoom_fixed<public><native> := class<final><concrete><computes>(map_zoom) {
+      @available { MinUploadedAtFNVersion := 4400 }
+      # Zoom multiplier. Must be greater than `0.0`. An appearance with a `NaN`,
+      # `Inf`, `-Inf`, zero or negative factor is ignored when set on a layer.
+      Factor<public><native>: float = external {}
+    }
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Zoom so the entire map fits the minimap panel.
+    map_zoom_full_frame<public><native> := class<final><concrete><computes>(map_zoom) {}
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Error returned when a layer cannot be removed.
+    remove_map_layer_error<public> := class<computes> {}
+  }
 
   # Text button with big and loud styling applied.
   button_loud<public><native> := class<final>(text_button_base) {}
@@ -13501,7 +14186,7 @@ Teams<public> := module {
 
     # The direction the shadow is cast. Used only during initialization of the
     # widget and not modified by SetShadowOffset.
-    DefaultShadowOffset<public><native>: ?vector2 = external {}
+    DefaultShadowOffset<public><native>: ?(/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     # The opacity of the shadow. Used only during initialization of the widget
     # and not modified by SetShadowOpacity.
@@ -13511,7 +14196,7 @@ Teams<public> := module {
     GetShadowColor<public><native>(): color
 
     # Gets the direction the shadow is cast.
-    GetShadowOffset<public><native>(): ?vector2
+    GetShadowOffset<public><native>(): ?(/UnrealEngine.com/Temporary/UI:)vector2
 
     # Gets the opacity of the shadow.
     GetShadowOpacity<public><native>(): type { _X: float where 0.000000 <= _X, _X <= 1.000000 }
@@ -13520,14 +14205,13 @@ Teams<public> := module {
     SetShadowColor<public><native>(InColor: color): void
 
     # Sets the direction the shadow is cast.
-    SetShadowOffset<public><native>(InShadowOffset: ?vector2): void
+    SetShadowOffset<public><native>(InShadowOffset: ?(/UnrealEngine.com/Temporary/UI:)vector2): void
 
     # Sets the opacity of the shadow.
     SetShadowOpacity<public><native>(InOpacity: type { _X: float where 0.000000 <= _X, _X <= 1.000000 }): void
   }
 
   using { /Fortnite.com/Playspaces }
-  using { /UnrealEngine.com/Temporary/SpatialMath }
   using { /UnrealEngine.com/Temporary/UI }
   using { /Verse.org/Assets }
   using { /Verse.org/Colors }
@@ -13558,7 +14242,9 @@ Vehicles<public> := module {
   using { /Fortnite.com/Characters }
   using { /Fortnite.com/Game }
   using { /UnrealEngine.com/Temporary/SpatialMath }
+  using { /Verse.org/Native }
   using { /Verse.org/Simulation }
+  using { /Verse.org/SpatialMath }
   # Returns the `fort_vehicle` for `InCharacter`.
   # Fails if `InCharacter` is not associated with a `fort_vehicle`.
   (InCharacter: fort_character).GetVehicle<public><native>()<transacts><decides>: fort_vehicle
@@ -13631,6 +14317,13 @@ Vehicles<public> := module {
     TeleportTo<public>(
       Position: (/UnrealEngine.com/Temporary/SpatialMath:)vector3,
       Rotation: (/UnrealEngine.com/Temporary/SpatialMath:)rotation
+    )<transacts><decides>: void
+
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Teleports the `fort_vehicle` to the specified `Position` and `Rotation`.
+    TeleportTo<public>(
+      Position: (/Verse.org/SpatialMath:)vector3,
+      Rotation: (/Verse.org/SpatialMath:)rotation
     )<transacts><decides>: void
 
     # The maximum boost capacity of the vehicle. If the vehicle uses boost, this
@@ -13769,6 +14462,14 @@ Weapons<public> := module {
   BoltActionSniperRifle_BR_PreSeason_Legendary<public> := class<concrete>(entity) {}
 
   BoltActionSniperRifle_BR_PreSeason_Rare<public> := class<concrete>(entity) {}
+
+  BonerattlerSMG_BR_CH7S4_Epic<public> := class<concrete>(entity) {}
+
+  BonerattlerSMG_BR_CH7S4_Legendary<public> := class<concrete>(entity) {}
+
+  BonerattlerSMG_BR_CH7S4_Rare<public> := class<concrete>(entity) {}
+
+  BonerattlerSMG_BR_CH7S4_Uncommon<public> := class<concrete>(entity) {}
 
   BoomBow_BR_CH1S8_Legendary<public> := class<concrete>(entity) {}
 
@@ -14302,6 +15003,16 @@ Weapons<public> := module {
   FlintKnockPistol_BR_CH1S8_Uncommon<public> := class<concrete>(entity) {}
 
   FoundationsPowerGloves_BR_CH7S2_Mythic<public> := class<concrete>(entity) {}
+
+  FrenzyAutoShotgun_BR_CH7MS1_Common<public> := class<concrete>(entity) {}
+
+  FrenzyAutoShotgun_BR_CH7MS1_Epic<public> := class<concrete>(entity) {}
+
+  FrenzyAutoShotgun_BR_CH7MS1_Legendary<public> := class<concrete>(entity) {}
+
+  FrenzyAutoShotgun_BR_CH7MS1_Rare<public> := class<concrete>(entity) {}
+
+  FrenzyAutoShotgun_BR_CH7MS1_Uncommon<public> := class<concrete>(entity) {}
 
   FrenzyAutoShotgun_Ballistic_V1_Common<public> := class<concrete>(entity) {}
 
@@ -14909,6 +15620,8 @@ Weapons<public> := module {
 
   MammothPistol_BR_CH4S3_Uncommon<public> := class<concrete>(entity) {}
 
+  MarkerBonerattlerSMG_BR_CH7S4_Exotic<public> := class<concrete>(entity) {}
+
   MarksmanSixShooter_BR_CH2S6_Exotic<public> := class<concrete>(entity) {}
 
   MavenAutoShotgun_BR_CH4S1_Common<public> := class<concrete>(entity) {}
@@ -15204,6 +15917,8 @@ Weapons<public> := module {
   OniShotgun_BR_CH6S1_Uncommon<public> := class<concrete>(entity) {}
 
   OrangePaintLauncher_BR_CH2S2_Rare<public> := class<concrete>(entity) {}
+
+  OscarsFrenzyAutoShotgun_BR_CH7MS1_Mythic<public> := class<concrete>(entity) {}
 
   OscarsModularFrenzyAutoShotgun_BR_CH5S1_Mythic<public> := class<concrete>(entity) {}
 

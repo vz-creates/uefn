@@ -1,0 +1,11 @@
+{
+	"ValkyrieEditorSettings": {
+		"AllowedEditorPreferencesSections": {
+			"Plugins": {
+				"Names": {
+					"+": [ "GenMedia Service" ]
+				}
+			}
+		}
+	}
+}

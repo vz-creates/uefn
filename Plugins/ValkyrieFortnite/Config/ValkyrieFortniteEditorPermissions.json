@@ -38,6 +38,7 @@
 		"bModuleApiAllowed": true,
 		"bPublicModuleApiAllowed": false,
 		"bModulePlayabilityMismatchAllowed": false,
+		"bForceDependencyAllowed": false,
 		"DefaultProjectReferencedContent": []
 	},
 	"_comment_ValkyrieBlueprintGraph": "Properties related to BP graphs, which may include data for Anim Graphs, Control Rig, etc.",
@@ -613,7 +614,8 @@
 					"EditorPerformanceSettings",
 					"UserSettings",
 					"WorldPartitionEditorSettings",
-					"Output Log"
+					"Output Log",
+					"AIAssistantContextUser"
 				]
 			},
 			"FortniteGame": {
@@ -634,7 +636,8 @@
 			},
 			"AgenticWorkflows": {
 				"Names": [
-					"Model Context Protocol"
+					"Model Context Protocol",
+					"MCP Toolset Servers"
 				]
 			},
 			"Plugins": {
@@ -2663,11 +2666,13 @@
 			"/Script/PCGEditor.PCGInteractiveToolBaseSettings":					{ "Subclasses": "NativeOnly" },
 			"/Script/PCGEditor.PCGPropertyBagHierarchyCategory":				{  },
 			"/Script/PCGEntityFrameworkInterop.PCGAddVersePackedMeshSettings":	{ "Visible": true },
-			"/Script/PCGEntityFrameworkInterop.PCGAddVerseStaticMeshComponent":	{ "Visible": true },
+			"/Script/PCGEntityFrameworkInterop.PCGAddVerseStaticMeshComponent":	{  },
 			"/Script/PCGEntityFrameworkInterop.PCGCreateVerseEntity":			{ "Visible": true },
 			"/Script/PCGEntityFrameworkInterop.PCGDataFromEntitySettings":		{ "Visible": true },
 			"/Script/PCGEntityFrameworkInterop.PCGManagedEntities":				{ "Visible": true },
+			"/Script/PCGEntityFrameworkInterop.PCGMeshEntityDescriptorWrapper":	{  },
 			"/Script/PCGEntityFrameworkInterop.PCGPackedMeshDescriptorWrapper":	{  },
+			"/Script/PCGEntityFrameworkInterop.PCGSpawnStaticMeshEntitiesSettings":	{ "Visible": true },
 			"/Script/PCGExternalDataInterop.PCGLoadAlembicSettings":			{ "Visible": true },
 			"/Script/PCGGeometryScriptInterop.PCGAppendMeshesFromPointsSettings":	{ "Visible": true },
 			"/Script/PCGGeometryScriptInterop.PCGBooleanOperationSettings":		{ "Visible": true },
@@ -4676,7 +4681,7 @@
 			},
 			{
 				"Type": "/Script/DoodleEditor.DoodleEditorSettings",
-				"AllowList": [ "Colors" ]
+				"AllowList": [ "Colors", "BrushSizePressureCurve", "EraserSizePressureCurve" ]
 			},
 			{
 				"Type": "/Script/PCGEditor.PCGEditorSettings",
@@ -4733,6 +4738,10 @@
 			{
 				"Type": "/Script/ValkyrieEditor.ValkyrieEditorPythonConfig",
 				"bAllowListAllProperties": true
+			},
+			{
+				"Type": "/Script/AIAssistantEditor.AIAssistantContextUser",
+				"DenyList": [ "Prompt", "DefaultToolAccessPreference" ]
 			},
 			{
 				"Type": "/Script/CinematicCamera.CineCameraActor",
@@ -4982,6 +4991,10 @@
 			{
 				"Type": "/Script/PCG.PCGMeshSpawnerSettingsBase",
 				"DenyList": [ "PostProcessFunctionNames" ]
+			},
+			{
+				"Type": "/Script/PCGEntityFrameworkInterop.PCGSpawnStaticMeshEntitiesSettings",
+				"bAllowListAllProperties": true
 			},
 			{
 				"Type": "/Script/PCGEntityFrameworkInterop.PCGAddVersePackedMeshSettings",
@@ -5793,7 +5806,7 @@
 			},
 			{
 				"Type": "/Script/Engine.AnimationAsset",
-				"AllowList": [ "ThumbnailInfo", "AssetUserData", "PreviewSkeletalMesh" ],
+				"AllowList": [ "ThumbnailInfo", "AssetUserData", "AssetUserDataEditorOnly", "PreviewSkeletalMesh" ],
 				"DenyList": [],
 				"WarnForDisallowedPropertiesPhase": 1
 			},

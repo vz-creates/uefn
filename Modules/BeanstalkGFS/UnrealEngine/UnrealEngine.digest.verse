@@ -3,7 +3,7 @@ Copyright Epic Games, Inc. All Rights Reserved.
 #################################################
 Generated Digest of Verse API
 DO NOT modify this manually!
-Generated from build: ++Fortnite+Release-44.00-CL-61084164
+Generated from build: ++Fortnite+Release-44.10-CL-61568780
 #################################################
 #>
 
@@ -1643,6 +1643,8 @@ using { /Verse.org/Native }
 @available { MinUploadedAtFNVersion := 4300 }
 # Module import path: /UnrealEngine.com/Progression
 (/UnrealEngine.com:)Progression<public> := module {
+  using { /Verse.org/Assets }
+  using { /Verse.org/Presentation }
   # A quest that auto-completes when its `Objective` is or becomes `Complete`,
   # and grants its `Rewards` once over the quest's live memberships on a
   # succeeding completion.
@@ -1809,8 +1811,6 @@ using { /Verse.org/Native }
     var<private> RequiredProgress<public><native>: float
   }
 
-  using { /Verse.org/Assets }
-  using { /Verse.org/Presentation }
   # A category to represent a set of quests, usually for UI purposes.
   quest_category<public><native> := class<abstract><unique><castable>(has_icon, has_description) {
     # The category this one is nested under; `false` is a top-level category.
@@ -2164,7 +2164,7 @@ Temporary<public> := module {
 
       # Sets the default log level of the displayed message. See log_level enum
       # for more info on log levels. Defaults to log_level.Normal.
-      DefaultLevel<public><native>: log_level = external {}
+      DefaultLevel<public><native><predicts>: log_level = external {}
 
       # Print `Message` diagnostic using the given log level.
       (/UnrealEngine.com/Temporary/Diagnostics/log:)Print<public>(
@@ -2176,7 +2176,7 @@ Temporary<public> := module {
       (/UnrealEngine.com/Temporary/Diagnostics/log:)Print<public>(
         Message: string,
         ?Level: log_level = external {}
-      )<computes>: void = external {}
+      )<computes><predicts>: void = external {}
 
       # Prints the current script call stack using the given log level.
       PrintCallStack<public><native>(?Level: log_level = external {})<computes>: void
@@ -2380,7 +2380,7 @@ Temporary<public> := module {
     # Returns the squared length of `V`.
     (
       V: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
-    ).(/UnrealEngine.com/Temporary/SpatialMath:)LengthSquared<public>()<computes>: float = external {}
+    ).(/UnrealEngine.com/Temporary/SpatialMath:)LengthSquared<public>()<computes><predicts>: float = external {}
 
     # Makes a unit length `vector3` pointing in the same direction of `V`.
     # Fails if `V.IsAlmostZero[] or not V.IsFinite[]`.
@@ -2872,13 +2872,13 @@ Temporary<public> := module {
     # 3-dimensional vector with `float` components.
     (/UnrealEngine.com/Temporary/SpatialMath:)vector3<public><native> := struct<concrete><computes><persistable> {
       @editable
-      X<public><native>: float = external {}
+      X<public><native><predicts>: float = external {}
 
       @editable
-      Y<public><native>: float = external {}
+      Y<public><native><predicts>: float = external {}
 
       @editable
-      Z<public><native>: float = external {}
+      Z<public><native><predicts>: float = external {}
     }
   }
 
@@ -2939,7 +2939,7 @@ Temporary<public> := module {
     (/UnrealEngine.com/Temporary/UI:)DotProduct<public>(
       V1: (/UnrealEngine.com/Temporary/UI:)vector2i,
       V2: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: int = external {}
+    )<computes><predicts>: int = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` that is component-wise equal to `V1` and `V2`.
@@ -2948,7 +2948,7 @@ Temporary<public> := module {
     (/UnrealEngine.com/Temporary/UI:)Equals<public>(
       V1: (/UnrealEngine.com/Temporary/UI:)vector2i,
       V2: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes><decides>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><decides><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     using { /Verse.org/Assets }
     using { /Verse.org/Colors }
@@ -3011,7 +3011,7 @@ Temporary<public> := module {
     # Makes a `string` representation of `V`.
     (/UnrealEngine.com/Temporary/UI:)ToString<public>(
       V: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: string = external {}
+    )<computes><predicts>: string = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by converting the components of `V` to `float`s.
@@ -3235,70 +3235,70 @@ Temporary<public> := module {
     (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2,
       Right: float
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` by multiplying the components of `Left` by `Right`.
     (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
       Right: int
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by multiplying the components of `Right` by `Left`.
     (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
       Left: float,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` by multiplying the components of `Right` by `Left`.
     (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
       Left: int,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by component-wise addition of `Left` and `Right`.
     (/UnrealEngine.com/Temporary/UI:)operator'+'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` by component-wise addition of `Left` and `Right`.
     (/UnrealEngine.com/Temporary/UI:)operator'+'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by component-wise subtraction of `Right` from `Left`.
     (/UnrealEngine.com/Temporary/UI:)operator'-'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` by component-wise subtraction of `Right` from `Left`.
     (/UnrealEngine.com/Temporary/UI:)operator'-'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by component-wise division of `Left` by `Right`.
     (/UnrealEngine.com/Temporary/UI:)operator'/'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by dividing the components of `Left` by `Right`.
     (/UnrealEngine.com/Temporary/UI:)operator'/'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2,
       Right: float
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     # Used by`widget` orientation modes.
     orientation<public><native> := enum {
@@ -3377,13 +3377,13 @@ Temporary<public> := module {
     # Makes a `vector2` by inverting the signs of `Operand`.
     (/UnrealEngine.com/Temporary/UI:)prefix'-'<public>(
       Operand: (/UnrealEngine.com/Temporary/UI:)vector2
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` by inverting the signs of `Operand`.
     (/UnrealEngine.com/Temporary/UI:)prefix'-'<public>(
       Operand: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     # Stack box is a container of a list of widgets stacked either vertically
     # or horizontally.
@@ -3601,21 +3601,21 @@ Temporary<public> := module {
     using { /Verse.org/Native }
     using { /Verse.org/Simulation }
     # 2-dimensional vector with `float` components.
-    (/UnrealEngine.com/Temporary/UI:)vector2<public><native> := struct<concrete><computes><persistable> {
+    (/UnrealEngine.com/Temporary/UI:)vector2<public><native> := struct<concrete><computes><persistable><predicts> {
       @editable
-      X<public><native>: float = external {}
+      X<public><native><predicts>: float = external {}
 
       @editable
-      Y<public><native>: float = external {}
+      Y<public><native><predicts>: float = external {}
     }
 
     # 2-dimensional vector with `int` components.
-    (/UnrealEngine.com/Temporary/UI:)vector2i<public><native> := struct<concrete><computes><persistable> {
+    (/UnrealEngine.com/Temporary/UI:)vector2i<public><native> := struct<concrete><computes><persistable><predicts> {
       @editable
-      X<public><native>: int = external {}
+      X<public><native><predicts>: int = external {}
 
       @editable
-      Y<public><native>: int = external {}
+      Y<public><native><predicts>: int = external {}
     }
 
     # `widget` vertical alignment mode.

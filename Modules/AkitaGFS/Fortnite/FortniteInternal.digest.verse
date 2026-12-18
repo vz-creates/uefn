@@ -3,7 +3,7 @@ Copyright Epic Games, Inc. All Rights Reserved.
 #################################################
 Generated Digest of Verse API
 DO NOT modify this manually!
-Generated from build: ++Fortnite+Release-44.00-CL-61084164
+Generated from build: ++Fortnite+Release-44.10-CL-61568780
 #################################################
 #>
 
@@ -415,7 +415,7 @@ AI<public> := module {
   # Bridge between a Scene Graph entity and the Fortnite AI pawn that
   # simulates it.
   fort_npc_component<epic_internal><native> := class<epic_internal><final_super>(component, pawn_interop_interface) {
-    @editable
+    @editable { EpicOnly := true }
     # Anim instance class to apply to the interop pawn alongside the avatar
     # mesh. Leave unset to keep the animation blueprint the pawn was
     # authored with.
@@ -423,16 +423,17 @@ AI<public> := module {
 
     HandlePawnLinked<override><native>(Info: pawn_linked_info): void
 
-    @editable
+    @editable { EpicOnly := true }
     HasCosmetic<epic_internal><native>: logic = external {}
 
     OnBeginSimulation<override>(): void = external {}
 
     OnEndSimulation<final><override>(): void = external {}
 
+    # Update the current behavior of the character.
     SetNPCBehavior<public><native>(NewNPCBehavior: npc_behavior)<transacts>: void
 
-    @editable
+    @editable { EpicOnly := true }
     # AI spawner data to spawn the interop actor
     SpawnerData<epic_internal><native>: ?ai_spawner_data = external {}
 
@@ -441,33 +442,34 @@ AI<public> := module {
     var<private> NPCBehavior<public><native>: ?npc_behavior = external {}
   }
 
-  @available { MinUploadedAtFNVersion := 4300 }
+  @available { MinUploadedAtFNVersion := 4400 }
   @experimental
-  # Controls whether a wildlife can be ridden. Enable or disable this component
-  # to allow or block riding.
-  fort_rideable_component<epic_internal><native> := class<epic_internal><final_super>(
-    component,
-    pawn_interop_interface,
-    enableable
-  ) {
-    # Prevents this creature from being ridden.
-    Disable<override><native>(): void
+  # Lets a character ride a wildlife. Place it on a saddle entity under the
+  # wildlife entity.
+  #  The rider is the occupant: OccupiedEvent fires when a character starts
+  #  riding and VacatedEvent when it stops.
+  #  Enable or disable this component to allow or block riding.
+  fort_rideable_component<epic_internal><native> := class<epic_internal><final_super>(occupancy_component) {
+    # Makes NewOccupant's pawn ride this wildlife as the primary
+    # rider. Server-only.
+    #  Fails on clients, if the riding game feature is not loaded, or if the
+    #  riding system refuses the ride.
+    #  Occupant and OccupiedEvent follow when the riding system reports the new
+    #  rider, for players and bots.
+    CommitOccupy<native><override>(NewOccupant: entity)<transacts><decides>: void
 
-    # Signaled when a character stops riding this creature. Sends the
-    # rider entity.
-    DismountEvent<epic_internal><native>: listenable(entity) = external {}
+    # Makes FormerOccupant's pawn dismount. Server-only, like CommitOccupy.
+    #  Occupant clears and VacatedEvent fires when the riding system reports
+    #  the dismount.
+    CommitVacate<native><override>(FormerOccupant: entity)<transacts>: void
 
-    # Allows this creature to be ridden if its skeleton supports it.
-    Enable<override><native>(): void
+    DrivePossessOnDismount<epic_internal><native_callable>(): void = external {}
 
-    HandlePawnLinked<override><native>(Info: pawn_linked_info): void
+    DrivePossessOnRide<epic_internal><native_callable>(InAgent: agent): void = external {}
 
-    # Succeeds if this creature can be ridden, fails otherwise.
-    IsEnabled<override><native>()<transacts><decides>: void
+    OnBeginSimulation<override><native>(): void
 
-    # Signaled when a character starts riding this creature. Sends the ridden
-    # entity and the rider entity.
-    RideEvent<epic_internal><native>: listenable(tuple(entity, entity)) = external {}
+    OnEndSimulation<override><native>(): void
   }
 
   @available { MinUploadedAtFNVersion := 4300 }
@@ -2502,8 +2504,37 @@ Characters<public> := module {
   Body_Type_D_Template_Prefab<epic_internal> := class<concrete>(feminine_large_outfit_template) {}
 
   @available { MinUploadedAtFNVersion := 4400 }
+  # Internal test support. Clears the island's character template for players
+  # and NPCs spawned after the call; existing pawns keep theirs.
+  # Returns false if `Agent` has no controller, the island has no settings
+  # actor, or the island has physics enabled.
+  ClearIslandCharacterTemplate<epic_internal><native>(Agent: agent): logic
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # Module import path: /Fortnite.com/Characters/Debug
+  Debug<epic_internal> := module {
+    using { /Verse.org/Simulation }
+    IsTacticalSprintEnabled<epic_internal><native>(Agent: agent)<decides><reads>: void
+  }
+
+  @available { MinUploadedAtFNVersion := 4400 }
   # The Fortnite style for cosmetics.
   FortniteCosmeticStyle<epic_internal>: (/UnrealEngine.com:)Characters.Cosmetics.cosmetic_style = external {}
+
+  @experimental
+  # Internal-only way to get the cosmetic a player has equipped in a loadout
+  # slot. Nothing is loaded.
+  # `SlotTagName` must be the exact slot tag, such
+  # as `LoadoutSlot.Vehicle.Body.Coronado`.
+  # Returns a new object on each call; compare it with
+  # `cosmetic_definition.IsSame`, not `=`.
+  # Fails if `InAgent` has no player controller, the tag is unknown, or the slot
+  # is missing or empty.
+  GetEquippedCosmeticForSlot<epic_internal><native>(
+    InAgent: agent,
+    SlotTagName: string
+  )<decides><reads>: cosmetic_definition
 
   # Internal-only way to check whether a player has a given cosmetic equipped.
   # `InAgent` must have a player controller, since the loadout is read from
@@ -2529,6 +2560,16 @@ Characters<public> := module {
   #  * `Cosmetic` does not resolve to a known item definition.
   #  * `InAgent` does not own `Cosmetic`.
   IsCosmeticOwned<epic_internal><native>(InAgent: agent, Cosmetic: cosmetic_definition)<decides><reads>: void
+
+  @available { MinUploadedAtFNVersion := 4400 }
+  # Internal test support. Sets the island's character template for players and
+  # NPCs spawned after the call; existing pawns keep theirs.
+  # Returns false if `Agent` has no controller, the island has no settings
+  # actor, or the island has physics enabled.
+  SetIslandCharacterTemplate<epic_internal><native>(
+    Agent: agent,
+    Template: concrete_subtype(fort_player_character)
+  ): logic
 
   # Verse path: /Fortnite.com/Characters
   # Module import path: /Fortnite.com/Characters/Vehicles
@@ -2579,10 +2620,8 @@ Characters<public> := module {
   using { /Verse.org/Temporary/EpicGamesRestricted/Network }
   @available { MinUploadedAtFNVersion := 4300 }
   @experimental
-  boar_mesh_component<public> := class<epic_internal><final>(mesh_component, has_skeletal_animation) {
+  boar_mesh_component<public> := class<epic_internal><final>(mesh_component) {
     Mesh<override>: mesh = external {}
-
-    SkeletalAnimation<override>: modifier_stack(skeleton) = external {}
 
     ___PropertyInterface_On_Boar_Changed<epic_internal>(): void = external {}
 
@@ -2610,7 +2649,8 @@ Characters<public> := module {
 
     PlayAnimationComponent<override>: fort_play_animation_component = external {}
 
-    RideableComponent<override>: ?fort_rideable_component = external {}
+    @available { MinUploadedAtFNVersion := 4400 }
+    Saddle<override>: ?wildlife_saddle_template = external {}
 
     TameableComponent<override>: ?fort_tameable_component = external {}
   }
@@ -2625,10 +2665,8 @@ Characters<public> := module {
 
   @available { MinUploadedAtFNVersion := 4300 }
   @experimental
-  chicken_mesh_component<public> := class<epic_internal><final>(mesh_component, has_skeletal_animation) {
+  chicken_mesh_component<public> := class<epic_internal><final>(mesh_component) {
     Mesh<override>: mesh = external {}
-
-    SkeletalAnimation<override>: modifier_stack(skeleton) = external {}
 
     ___PropertyInterface_On_Chicken_Changed<epic_internal>(): void = external {}
 
@@ -2675,6 +2713,11 @@ Characters<public> := module {
 
     # Short description, read from the item definition.
     GetShortDescription<public><native>()<reads>: message
+
+    # Internal-only. Succeeds if this cosmetic and `OtherCosmetic` resolve to
+    # the same item definition. Nothing is loaded.
+    # Use this instead of `=`, which compares objects.
+    IsSame<epic_internal><native>(OtherCosmetic: cosmetic_definition)<decides><reads>: void
   }
 
   @available { MinUploadedAtFNVersion := 4400 }
@@ -3867,6 +3910,12 @@ Characters<public> := module {
     SwimComponent<epic_internal><native>: fort_swim_component = external {}
   }
 
+  # The entity prefab for a participant bot that runs on the light pawn
+  light_pawn_bot_template<epic_internal><native> := class<concrete>(entity) {
+    @field("Components")
+    NPCComponent<epic_internal><native>: fort_npc_component = external {}
+  }
+
   @available { MinUploadedAtFNVersion := 4400 }
   # The prefab for the masculine large body type. To make an outfit with this
   # body type, make a prefab in the editor based on it, remove its existing mesh
@@ -3947,10 +3996,8 @@ Characters<public> := module {
 
   @available { MinUploadedAtFNVersion := 4300 }
   @experimental
-  raptor_mesh_component<public> := class<epic_internal><final>(mesh_component, has_skeletal_animation) {
+  raptor_mesh_component<public> := class<epic_internal><final>(mesh_component) {
     Mesh<override>: mesh = external {}
-
-    SkeletalAnimation<override>: modifier_stack(skeleton) = external {}
 
     ___PropertyInterface_On_ML_JungleRaptor_Dinosaur_Changed<epic_internal>(): void = external {}
 
@@ -3985,7 +4032,8 @@ Characters<public> := module {
 
     PlayAnimationComponent<override>: fort_play_animation_component = external {}
 
-    RideableComponent<override>: ?fort_rideable_component = external {}
+    @available { MinUploadedAtFNVersion := 4400 }
+    Saddle<override>: ?wildlife_saddle_template = external {}
 
     TameableComponent<override>: ?fort_tameable_component = external {}
   }
@@ -4013,6 +4061,15 @@ Characters<public> := module {
     TransformComponent<epic_internal><native>: transform_component = external {}
   }
 
+  @available { MinUploadedAtFNVersion := 4400 }
+  @experimental
+  # The saddle entity prefab that lets a character ride a creator
+  # customizable wildlife
+  wildlife_saddle_template<epic_internal><native> := class<concrete>(entity) {
+    @field("Components")
+    RideableComponent<epic_internal><native>: fort_rideable_component = external {}
+  }
+
   @available { MinUploadedAtFNVersion := 4300 }
   @experimental
   # The entity prefab for a creator customizable wildlife
@@ -4020,8 +4077,10 @@ Characters<public> := module {
     @field("OwnedEntities")
     Cosmetic<epic_internal><native>: entity = external {}
 
-    @field("Components")
-    RideableComponent<epic_internal><native>: ?fort_rideable_component = external {}
+    @field("OwnedEntities")
+    @available { MinUploadedAtFNVersion := 4400 }
+    # Set to make this wildlife rideable.
+    Saddle<epic_internal><native>: ?wildlife_saddle_template = external {}
 
     @field("Components")
     TameableComponent<epic_internal><native>: ?fort_tameable_component = external {}
@@ -4037,10 +4096,8 @@ Characters<public> := module {
 
   @available { MinUploadedAtFNVersion := 4300 }
   @experimental
-  wolf_mesh_component<public> := class<epic_internal><final>(mesh_component, has_skeletal_animation) {
+  wolf_mesh_component<public> := class<epic_internal><final>(mesh_component) {
     Mesh<override>: mesh = external {}
-
-    SkeletalAnimation<override>: modifier_stack(skeleton) = external {}
 
     ___PropertyInterface_On_Wolf_Changed<epic_internal>(): void = external {}
 
@@ -4068,7 +4125,8 @@ Characters<public> := module {
 
     PlayAnimationComponent<override>: fort_play_animation_component = external {}
 
-    RideableComponent<override>: ?fort_rideable_component = external {}
+    @available { MinUploadedAtFNVersion := 4400 }
+    Saddle<override>: ?wildlife_saddle_template = external {}
 
     TameableComponent<override>: ?fort_tameable_component = external {}
   }
@@ -6525,6 +6583,7 @@ Devices<public> := module {
     LaunchedEvent<public>: listenable(agent) = external {}
   }
 
+  @predicts_compatible
   # Inherit from this to create a custom creative device. Inherited classes will
   # appear in the UEFN content browser the next time Verse compiles. Instances
   # of your derived `creative_device` can then be placed in the island by
@@ -15307,7 +15366,9 @@ FeralCorgi<public> := module {
 
     GetVersePlayerId<epic_internal><native>(Player: player)<transacts>: int
 
-    IsCVarEnabled<epic_internal><native>(CVarName: string)<transacts><decides>: void
+    (/Fortnite.com/FeralCorgi/CommonBridge:)IsCVarEnabled<epic_internal><native>(
+      CVarName: string
+    )<transacts><decides>: void
 
     SendTestEvent<epic_internal><native>(
       EventName: string,
@@ -15907,20 +15968,25 @@ Framework<public> := module {
 
   # Module import path: /Fortnite.com/Framework/CVarUtils
   CVarUtils<epic_internal> := module {
-    GetCVarAsFloat<epic_internal><native>(CVarName: string)<transacts><decides>: float
+    (/Fortnite.com/Framework/CVarUtils:)GetCVarAsFloat<epic_internal><native>(
+      CVarName: string
+    )<transacts><decides>: float
 
-    GetCVarAsInt<epic_internal><native>(CVarName: string)<transacts><decides>: int
+    (/Fortnite.com/Framework/CVarUtils:)GetCVarAsInt<epic_internal><native>(CVarName: string)<transacts><decides>: int
 
-    GetCVarAsLogic<epic_internal><native>(CVarName: string)<transacts><decides>: logic
+    (/Fortnite.com/Framework/CVarUtils:)GetCVarAsLogic<epic_internal><native>(
+      CVarName: string
+    )<transacts><decides>: logic
 
-    IsCVarEnabled<epic_internal><native>(CVarName: string)<transacts><decides>: void
+    (/Fortnite.com/Framework/CVarUtils:)IsCVarEnabled<epic_internal><native>(CVarName: string)<transacts><decides>: void
   }
 
   # Module import path: /Fortnite.com/Framework/Competitive
   Competitive<epic_internal> := module {
     (Entity: entity).GetCompetitiveManager<epic_internal><native>()<transacts><decides>: competitive_manager
 
-    competitive_manager<epic_internal><native> := class<internal> {
+    @hide_in_editor
+    competitive_manager<epic_internal><native> := class<internal><final_super>(component) {
       # Returns the top players for a given mode
       GetRankedLeaderboard<epic_internal><native>(
         LeaderboardParams: ranked_leaderboard_params
@@ -16005,6 +16071,11 @@ Framework<public> := module {
     # w/ PlayAgain).
     (InAgent: agent).SetReadyForMatchmaking<epic_internal><native>(IsReady: logic): void
 
+    # Get the match settings the matchmaking service sized this match
+    (
+      InSimulationEntity: simulation_entity
+    ).GetMatchSettings<epic_internal><native>()<transacts><decides>: match_settings
+
     # Get a matchmaking attribute from the session as an float
     (InSimulationEntity: simulation_entity).GetMatchmakingAttributeAsFloat<epic_internal><native>(
       AttributeKey: string
@@ -16039,6 +16110,19 @@ Framework<public> := module {
 
     # Method to check if the match being played is ranked or not.
     IsMatchRanked<epic_internal><native>(Playspace: fort_playspace)<transacts><decides>: void
+
+    # The struct of match sizing resolved from the matchmaking assignment.
+    match_settings<epic_internal><native> := struct<concrete> {
+      MaxPartySize<public><native>: int = external {}
+
+      PlayersPerMatch<public><native>: int = external {}
+
+      PlayersPerSquad<public><native>: int = external {}
+
+      PlayersPerTeam<public><native>: int = external {}
+
+      TeamsPerMatch<public><native>: int = external {}
+    }
 
     using { /Fortnite.com/Playspaces }
     using { /Verse.org/SceneGraph }
@@ -22769,6 +22853,29 @@ LootPools<public> := module {
   }
 }
 
+Mantling<public> := module {
+  using { /Verse.org/SceneGraph }
+  using { /Verse.org/Simulation }
+  using { /Verse.org/Temporary/EpicGamesRestricted/Network }
+  # Verse path: /Fortnite.com/Mantling
+  @experimental
+  # Controls whether characters can mantle (clamber) onto the entity it is added
+  # to, and onto that entity's descendants.
+  # Entities are mantleable by default, so adding this component opts the entity
+  # out unless `CanMantle` is set to true.
+  # The component closest to the entity being mantled decides, so a parent
+  # entity can govern all of its children.
+  fort_mantleable_component<epic_internal><native> := class<final><final_super>(component) {
+    @editable
+    @tool_tip("Whether characters are allowed to mantle onto this entity and its descendants.")
+    @display_priority("1")
+    @replicated("")
+    # Whether characters are allowed to mantle onto this entity and
+    # its descendants.
+    var CanMantle<public><native>: logic = external {}
+  }
+}
+
 Marketplace<public> := module {
   @available { MinUploadedAtFNVersion := 3800 }
   @deprecated { Message := "Use `BuyOffer` from the /UnrealEngine.com/Marketplace module instead." }
@@ -22914,6 +23021,9 @@ Marketplace<public> := module {
 
 # Module import path: /Fortnite.com/Playspaces
 Playspaces<public> := module {
+  # Returns the `island_publishing_party` of the island `InEntity` is in.
+  (InEntity: entity).GetIslandPublishingParty<epic_internal><native>()<reads>: island_publishing_party
+
   # Returns an associated `fort_playspace` for this entity.  * Fails if this
   # entity is not in the scene, and therefore not associated with a playspace.
   (InEntity: entity).GetPlayspaceForEntity<public><native>()<transacts><decides>: fort_playspace
@@ -22964,6 +23074,24 @@ Playspaces<public> := module {
     # Signaled when a human `player` leaves the `fort_playspace`. Returns a
     # subscribable with a payload of the`player` that left the `fort_playspace`.
     PlayerRemovedEvent<public>(): listenable(player)
+  }
+
+  # How the current island's publisher relates to Epic. Open so new publisher
+  # categories can be added later; callers must handle unrecognized values.
+  island_publishing_party<epic_internal><native> := enum<open> {
+    # Created by Epic or an Epic first-party publishing account.
+    FirstParty
+
+    # Not Epic-created, but flagged as a second-party partner experience.
+    SecondParty
+
+    # Not Epic-created and not flagged as second-party.
+    ThirdParty
+
+    # No link data is available, e.g. editor/PIE sessions, sessions without a
+    # matchmaking assignment, or on clients before the game state's session
+    # info replicates.
+    Unknown
   }
 }
 
@@ -25677,6 +25805,15 @@ VerseInternalTesting<public> := module {
   }
 
   # Verse path: /Fortnite.com/VerseInternalTesting
+  # Module import path: /Fortnite.com/VerseInternalTesting/PredictsTestProbes
+  PredictsTestProbes<public> := module {
+    PredictsTestCheckpointOnParticlePlayState<epic_internal><native>(
+      Component: any,
+      Playing: logic,
+      Name: string
+    )<predicts>: void
+  }
+
   # Module import path: /Fortnite.com/VerseInternalTesting/VerseFramework
   VerseFramework<public> := module {
     @available { MinUploadedAtFNVersion := 4310 }
@@ -25735,6 +25872,151 @@ VerseInternalTesting<public> := module {
 
     ParseTestFilterExpression<epic_internal>(Source: string)<transacts><decides>: test_filter_expression = external {}
 
+    PredictsTestBeginApplyWait<epic_internal><native>(Obj: any)<transacts>: void
+
+    PredictsTestHasClientReachedCheckpoint<epic_internal><native>(
+      Character: fort_character,
+      Name: string
+    )<transacts><decides>: void
+
+    PredictsTestHaveClientsApplied<epic_internal><native>(Obj: any)<transacts><decides>: void
+
+    PredictsTestHaveClientsRegistered<epic_internal><native>(ContextObject: any)<transacts><decides>: void
+
+    PredictsTestIsResimulatingFrame<epic_internal><native>()<reads><predicts>: logic
+
+    using { /Fortnite.com/Characters }
+    using { /Verse.org/Assets }
+    PredictsTestIsRunnable<epic_internal><native>()<transacts><decides>: void
+
+    PredictsTestReportEvent<epic_internal><native>()<transacts>: event(tuple())
+
+    PredictsTestResetWaits<epic_internal><native>()<transacts>: void
+
+    PredictsTestWatchContext<epic_internal><native>(ContextObject: any, ExpectedCount: int)<transacts>: void
+
+    # Module import path: /Fortnite.com/VerseInternalTesting/VerseFramework/PredictsTrace
+    PredictsTrace<epic_internal> := module {
+      PredictsTestExpectSegment<epic_internal>: string = external {}
+
+      using { /Fortnite.com/Characters }
+      using { /UnrealEngine.com/Temporary/Diagnostics }
+      using { /Verse.org/Simulation }
+      PredictsTestMarkerPrefix<epic_internal>: string = external {}
+
+      predicts_trace_case<epic_internal> := struct {
+        Category<public>: []string = external {}
+
+        Dependencies<public>: []string = external {}
+
+        Func<public>: type { _()<suspends>: void }
+
+        Name<public>: string
+
+        TimeoutOverride<public>: ?float = external {}
+
+        Trace<public>: []predicts_trace_step
+      }
+
+      predicts_trace_context<epic_internal> := struct {
+        Event<public>: any
+
+        FuncCount<public>: int = external {}
+      }
+
+      predicts_trace_device<epic_internal> := class(test_device) {
+        AfterAll<override>()<suspends>: void = external {}
+
+        AreHandlersRegisteredOnClients<epic_internal>()<transacts><decides>: void = external {}
+
+        AwaitAuthorityReplication<epic_internal>()<suspends>: void = external {}
+
+        AwaitClientCheckpoint<epic_internal>(Name: string, TimeoutSeconds: float)<suspends>: logic = external {}
+
+        AwaitClientRegistration<epic_internal>()<suspends>: void = external {}
+
+        AwaitFortCharacter<epic_internal>(CaseName: string)<suspends>: ?fort_character = external {}
+
+        BeforeAll<override>()<suspends>: void = external {}
+
+        BeginCase<epic_internal>(CaseName: string)<suspends>: ?fort_character = external {}
+
+        EmitMarker<epic_internal>(Counter: int, CaseAndStep: string)<computes><predicts>: void = external {}
+
+        EndCase<epic_internal>(CaseName: string): void = external {}
+
+        HasPredictingClientReachedAwaitedCheckpoint<epic_internal>()<transacts><decides>: void = external {}
+
+        HaveClientsAppliedFields<epic_internal>()<transacts><decides>: void = external {}
+
+        IsPawnReady<epic_internal>()<transacts><decides>: void = external {}
+
+        LogMarker<epic_internal>(CaseAndStep: string)<predicts>: void = external {}
+
+        LogServerMarker<epic_internal>(CaseAndStep: string): void = external {}
+
+        Logger<epic_internal><predicts>: log = external {}
+
+        NotePredictsContext<epic_internal>(Event: any, FuncCount: int): void = external {}
+
+        NoteSubscription<epic_internal>(Subscription: cancelable): void = external {}
+
+        PlainLog<epic_internal>: log = external {}
+
+        PublishDeclaredTraces<epic_internal>()<suspends>: void = external {}
+
+        RegisterTests<override>(): void = external {}
+
+        ReportPredictsNotRunnable<epic_internal>(Context: string): void = external {}
+
+        ReportSetupFailure<epic_internal>(Reason: string): void = external {}
+
+        StartClientRegistrationReporting<epic_internal>(): void = external {}
+
+        SubscribeAll<epic_internal>()<suspends>: void = external {}
+
+        SubscribeOnce<epic_internal>()<suspends>: void = external {}
+
+        TraceCases<epic_internal>()<transacts>: []predicts_trace_case = external {}
+
+        var AwaitedCheckpoint<epic_internal>: string = external {}
+
+        var HaveClientsSubscriptionsSettled<epic_internal>: logic = external {}
+
+        var HaveSubscribed<epic_internal>: logic = external {}
+
+        var ObservedServerSteps<epic_internal>: []string = external {}
+
+        var OptionalAgent<epic_internal>: ?agent = external {}
+
+        var SetupFailure<epic_internal>: ?string = external {}
+
+        var SubscribedPredictsContexts<epic_internal>: []predicts_trace_context = external {}
+
+        var Subscriptions<epic_internal>: []cancelable = external {}
+
+        var TraceCounter<epic_internal><predicts>: int = external {}
+      }
+
+      predicts_trace_log_channel<epic_internal> := class(log_channel) {}
+
+      predicts_trace_node<epic_internal> := enum {
+        Client
+
+        Server
+      }
+
+      predicts_trace_step<epic_internal> := struct {
+        CounterAfter<public>: ?string = external {}
+
+        MustFollow<public>: ?string = external {}
+
+        Node<public>: predicts_trace_node
+
+        Step<public>: string
+      }
+    }
+
     @available { MinUploadedAtFNVersion := 4310 }
     PublishLateJoinReady<epic_internal>(StartCount: int): void = external {}
 
@@ -25758,6 +26040,18 @@ VerseInternalTesting<public> := module {
     TapTestInput<epic_internal>((local:)Character: fort_character, KeyName: string)<transacts>: void = external {}
 
     TestFilterTooltip<epic_internal><localizes>: message = external {}
+
+    # Module import path: /Fortnite.com/VerseInternalTesting/VerseFramework/TestWait
+    TestWait<epic_internal> := module {
+      ConditionPollSeconds<epic_internal>: float = external {}
+
+      SignalAfter<epic_internal>(
+        Signal: event(tuple()),
+        Action: type { _()<suspends>: void }
+      )<suspends>: void = external {}
+
+      UntilCondition<epic_internal>(Condition: type { _()<transacts><decides>: void })<suspends>: void = external {}
+    }
 
     TrimTestFilterText<epic_internal>(Source: string)<transacts>: string = external {}
 
@@ -26456,6 +26750,8 @@ VerseInternalTesting<public> := module {
 
       var RandomizeTestCaseOrder<public>: logic = external {}
 
+      var RandomizeTestSuiteOrder<public>: logic = external {}
+
       var SetupFunctionTimeoutInSeconds<public>: float = external {}
 
       var ShouldBuildRunPlanFromFile<public>: logic = external {}
@@ -26521,8 +26817,6 @@ VerseInternalTesting<public> := module {
       var Status<epic_internal>: node_status = external {}
     }
 
-    using { /Fortnite.com/Characters }
-    using { /Verse.org/Assets }
     verse_internal_testing_utils<epic_internal><native> := class<final> {
       HasServerCommandLineOption<epic_internal><native>(Option: string)<decides><reads>: void
     }

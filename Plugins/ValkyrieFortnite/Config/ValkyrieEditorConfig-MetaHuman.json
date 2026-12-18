@@ -15,7 +15,9 @@
 			"/Script/MetaHumanSequencer.MetaHumanAudioTrack":							{ "Rules": ["View","Create"], "Subclasses": "All" },
 			"/Script/MetaHumanPerformance.MetaHumanPerformanceMovieSceneAudioTrack":    { "Rules": ["View","Create"] },
 			"/Script/RigLogicModule.DNA":												{ "Rules": ["View","Create"] },
-			"/Script/RigLogicModule.DNAAssetUserData":									{ "Rules": ["View","Create"] }
+			"/Script/RigLogicModule.DNAAssetUserData":									{ "Rules": ["View","Create"] },
+			"/Script/MetaHumanCoreTech.MetaHumanRealtimeSmoothingParams":				{ "Rules": ["View","Create"] },
+			"/Script/NNE.NNEModelData":													{ "Rules": ["View"] }
 		},
 		"AllowedClasses": {
 			"/Script/MetaHumanSDKRuntime.MetaHumanCustomizableBodyPart": {},
@@ -66,7 +68,8 @@
 			"/Script/MetaHumanIdentity.MetaHumanIdentityFace":					{  },
 			"/Script/MetaHumanIdentity.MetaHumanIdentityFootageFrame":			{  },
 			"/Script/MetaHumanIdentity.MetaHumanIdentityPose":					{  },
-			"/Script/MetaHumanIdentity.MetaHumanTemplateMeshComponent":			{  }
+			"/Script/MetaHumanIdentity.MetaHumanTemplateMeshComponent":			{  },
+			"/Script/MetaHumanCoreTech.MetaHumanRealtimeSmoothingParams":		{ "Visible": true }
 		},
 		"AllowedMenus": {
 			"LevelEditor.MainMenu.Window": {

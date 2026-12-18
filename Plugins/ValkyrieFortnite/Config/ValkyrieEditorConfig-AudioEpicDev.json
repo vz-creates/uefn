@@ -10,6 +10,8 @@
 			"/Script/AudioMixer.SubmixEffectReverbPreset":		{ "Rules": [ "View", "Create", "ModuleAPI" ] },
 			"/Script/AudioMixer.SubmixEffectSubmixEQPreset":		{ "Rules": [ "View", "Create", "ModuleAPI" ] },
 			"/Script/Synthesis.SubmixEffectFilterPreset":		{ "Rules": [ "View", "Create", "ModuleAPI" ] },
+			"/Script/Synthesis.SubmixEffectConvolutionReverbPreset":		{ "Rules": [ "View", "Create", "ModuleAPI" ] },
+			"/Script/Synthesis.AudioImpulseResponse":		{ "Rules": [ "View", "Create", "ModuleAPI" ] },
 			"/Script/AudioModulation.SoundModulationPatch":		{ "Rules": [ "View", "Create", "ModuleAPI" ] },
 			"/Script/Engine.SoundBase":							{ "Rules": ["View","Create","Import"] },
 			"/Script/Engine.SoundConcurrency":					{ "Rules": ["View","Create","ModuleAPI"] },
@@ -32,6 +34,8 @@
 			"/Script/AudioMixer.SubmixEffectReverbPreset":		{ "Visible": true },
 			"/Script/AudioMixer.SubmixEffectSubmixEQPreset":		{ "Visible": true },
 			"/Script/Synthesis.SubmixEffectFilterPreset":		{ "Visible": true },
+			"/Script/Synthesis.SubmixEffectConvolutionReverbPreset":		{ "Visible": true },
+			"/Script/Synthesis.AudioImpulseResponse":		{ "Visible": true },
 			"/Script/Engine.SoundEffectSubmixPreset":		{ "Visible": true },
 			"/Script/FortniteGame.FortAmbientAudioVolume":				{ "Visible": true },
 			"/Script/HarmonixMetasound.HarmonixWaveMusicAsset": { "Visible": true },
@@ -56,6 +60,11 @@
 			"ContentBrowser.AssetContextMenu.SoundBase": {
 				"DenyList": {
 					"+": [ "AudioPropertiesSheetBuilderMenu_Label" ]
+				}
+			},
+			"ContentBrowser.AssetContextMenu.SoundWave": {
+				"DenyList": {
+					"-": [ "SoundWave_CreateImpulseResponse" ]
 				}
 			}
 		}

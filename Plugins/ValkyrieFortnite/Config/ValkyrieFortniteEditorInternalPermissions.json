@@ -31,6 +31,7 @@
 		"bProjectRenameAllowed": true,
 		"bPublicModuleApiAllowed": true,
 		"bModulePlayabilityMismatchAllowed": true,
+		"bForceDependencyAllowed": true,
 		"TeamMembershipInvitationPermission": "IndividualAndEmailDomains"
 	},
 	"ValkyrieBlueprintsSettings": {
@@ -860,6 +861,8 @@
 			"/Script/Engine.BlueprintGeneratedClass":			{ "Rules": ["View","Create","ModuleAPI"] },
 			"/Script/Entity.EntityPrefab":						{ "Rules": ["View","Create","ModuleAPI"] },
 			"/Script/Engine.EulerAnalysisProperties":			{ "Rules": ["View","Create"] },
+			"/Script/Engine.Font":								{ "Rules": ["View","Create","Import","ModuleAPI"] },
+			"/Script/Engine.FontFace":							{ "Rules": ["View","Create","Import","ModuleAPI"] },
 			"/Script/Engine.LinearAnalysisProperties":			{ "Rules": ["View","Create"] },
 			"/Script/Engine.MaterialFunction":					{ "Rules": ["View","Create","ModuleAPI"] },
 			"/Script/Engine.PoseAsset":							{ "Rules": ["View","Create"] },
@@ -1147,6 +1150,7 @@
 			"/Script/FortniteGame.BaseUEFNAnimInstance":				{ "Visible": true },
 			"/Script/FortniteGame.UEFNCustomAgentAnimInstance":			{ "Visible": true },
 			"/Script/FortniteGame.FortGameFeatureAction_AlwaysGenerateExternallyReferencablePackages": { "Visible": true },
+			"/Script/SelectorFilePolicy.GameFeatureAction_SelectorFile": { "Visible": true },
 			"/Script/FortniteGame.FortGameUserSettings":				{ "Visible": true },
 			"/Script/FortniteGame.FortItemComponentData_Pickup":		{ "Visible": true },
 			"/Script/GameplayCameras.CameraRigAsset":					{  },
@@ -1411,6 +1415,8 @@
 		},
 		"AllowedImportExtensions": {
 			"+": [
+				"otf",
+				"ttf"
 			]
 		},
 		"bShowContentServiceLinks": true,
@@ -1657,7 +1663,7 @@
 			{
 				"Type": "/Script/Engine.StaticMeshComponent",
 				"AllowList":[ "bWorldPositionOffsetWritesVelocity", "NanitePixelProgrammableDistance" ]
-			},
+			}
 		],
 		"-": [
 			{
@@ -1695,6 +1701,10 @@
 	},
 	"HiddenPropertyClassPermissionList" : {
 		"+": [
+			{
+				"Type": "/Script/Engine.Font",
+				"AllowList": [ "FontCacheType" ]
+			},
 			{
 				"Type": "/Script/Landscape.LandscapeProxy",
 				"AllowList": [ "NaniteComponents", "bUseGeneratedLandscapeSplineMeshesActors" ],
@@ -1862,6 +1872,10 @@
 			},
 			{
 				"Type": "/Game/Environments/Helios/TechArt/FarLights/BP_FarLights.BP_FarLights_C",
+				"bAllowListAllProperties": true
+			},
+			{
+				"Type": "/Game/TechArt/FarLights_V2/BP_FarLights_V2_UEFN.BP_FarLights_V2_UEFN_C",
 				"bAllowListAllProperties": true
 			},
 			{

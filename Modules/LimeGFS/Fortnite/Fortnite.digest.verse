@@ -3,7 +3,7 @@ Copyright Epic Games, Inc. All Rights Reserved.
 #################################################
 Generated Digest of Verse API
 DO NOT modify this manually!
-Generated from build: ++Fortnite+Release-44.00-CL-61084164
+Generated from build: ++Fortnite+Release-44.10-CL-61568780
 #################################################
 #>
 
@@ -4312,6 +4312,7 @@ Devices<public> := module {
     LaunchedEvent<public>: listenable(agent) = external {}
   }
 
+  @predicts_compatible
   # Inherit from this to create a custom creative device. Inherited classes will
   # appear in the UEFN content browser the next time Verse compiles. Instances
   # of your derived `creative_device` can then be placed in the island by

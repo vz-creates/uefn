@@ -3,7 +3,7 @@ Copyright Epic Games, Inc. All Rights Reserved.
 #################################################
 Generated Digest of Verse API
 DO NOT modify this manually!
-Generated from build: ++Fortnite+Release-44.00-CL-61084164
+Generated from build: ++Fortnite+Release-44.10-CL-61568780
 #################################################
 #>
 
@@ -1422,9 +1422,9 @@ EntityTestSuite<public> := module {
 
     @hide_in_editor
     test_physics_predicts_component<epic_internal><native> := class<epic_internal><final_super>(component) {
-      InvokedPredictsFunc<epic_internal><native>(): void
+      InvokedPredictsFunc<epic_internal><native>()<predicts>: void
 
-      PredictsEvent<epic_internal><native>: listenable(tuple()) = external {}
+      PredictsEvent<epic_internal><native><predicts>: listenable(tuple()) = external {}
 
       Test_PredictsSetup<epic_internal><native_callable>(): void = external {}
     }
@@ -1636,9 +1636,9 @@ EntityTestSuite<public> := module {
       (local:)Blue: float
     ): void = external {}
 
-    OnComputePlayerPrimitiveData<epic_internal>(Context: player_primitive_data_context): void = external {}
+    OnComputePlayerPrimitiveData<epic_internal>(Context: player_primitive_data_context)<predicts>: void = external {}
 
-    OnComputed<epic_internal><native>(): void
+    OnComputed<epic_internal><native>()<predicts>: void
 
     SubscribeToComputeEvent<epic_internal><native_callable>(): void = external {}
   }
@@ -1655,11 +1655,11 @@ EntityTestSuite<public> := module {
   test_player_primitive_data_payload<epic_internal><native> := class<epic_internal><final><concrete>(
     player_primitive_data_payload
   ) {
-    (/UnrealEngine.com/EntityTestSuite/test_player_primitive_data_payload:)Blue<epic_internal><native>: float = external {}
+    (/UnrealEngine.com/EntityTestSuite/test_player_primitive_data_payload:)Blue<epic_internal><native><predicts>: float = external {}
 
-    (/UnrealEngine.com/EntityTestSuite/test_player_primitive_data_payload:)Green<epic_internal><native>: float = external {}
+    (/UnrealEngine.com/EntityTestSuite/test_player_primitive_data_payload:)Green<epic_internal><native><predicts>: float = external {}
 
-    (/UnrealEngine.com/EntityTestSuite/test_player_primitive_data_payload:)Red<epic_internal><native>: float = external {}
+    (/UnrealEngine.com/EntityTestSuite/test_player_primitive_data_payload:)Red<epic_internal><native><predicts>: float = external {}
   }
 
   @hide_in_editor
@@ -1856,6 +1856,20 @@ EntityTestSuite<public> := module {
   @hide_in_editor
   test_task_entity<epic_internal><native> := class<concrete><unique><transacts>(entity) {}
 
+  @available { MinUploadedAtFNVersion := 4200 }
+  @experimental
+  @hide_in_editor
+  test_uaf_system_animation<epic_internal><native> := class<epic_internal><final><concrete>(skeletal_animation) {
+    InternalAsset<override>: animation_asset = external {}
+  }
+
+  @hide_in_editor
+  transform_intrinsic_test_component<epic_internal><native> := class<final_super>(component) {
+    SetAndReadGlobalForward<epic_internal><native_callable>(Target: entity, Forward: float): float = external {}
+
+    SetGlobalAsVoidValue<epic_internal><native_callable>(Target: entity, Forward: float): float = external {}
+  }
+
   @hide_in_editor
   @transient
   transient_test_type<epic_internal><native> := class {
@@ -1867,6 +1881,136 @@ EntityTestSuite<public> := module {
     @editable
     RequiredInt<public><native>: int
   }
+}
+
+@available { MinUploadedAtFNVersion := 4400 }
+# Module import path: /UnrealEngine.com/GridSampleGrass
+GridSampleGrass<epic_internal> := module {
+  MakeDefaultTuning<epic_internal><native>()<converges>: grid_sample_grass_tuning
+
+  # Grows grass inside an entity outline or rectangle. Patches with matching
+  # settings share one grass field.
+  grid_sample_grass_component<epic_internal><native> := class<final_super>(component, enableable) {
+    # Hides this grass patch without removing its settings or outline.
+    Disable<native><override>(): void
+
+    # Shows this grass patch.
+    Enable<native><override>(): void
+
+    # Succeeds when this patch is enabled. Scene membership also determines
+    # whether it can render.
+    IsEnabled<native><override>()<transacts><decides>: void
+
+    OnAddedToSceneInternal<native><override>(): void
+
+    OnInitializedInternal<native><override>(): void
+
+    OnRemovingFromSceneInternal<native><override>(): void
+
+    OnUninitializingInternal<native><override>(): void
+
+    # Half the manual depth in centimeters, before entity scale. Used when no
+    # outline or owner bounds apply.
+    var HalfDepthCm<epic_internal>: float = external {}
+
+    # Half the manual width in centimeters, before entity scale. Used when no
+    # outline or owner bounds apply.
+    var HalfWidthCm<epic_internal>: float = external {}
+
+    # Hides this patch for any camera below the field, for example a replay
+    # camera under a pitch. Ignored on Landscape terrain.
+    var HideBelowField<epic_internal>: logic = external {}
+
+    # The grass hides once the camera drops below this height, in centimeters,
+    # above the nearest grass surface. Negative lets the camera dip under the
+    # surface first.
+    var HideBelowFieldOffsetCm<epic_internal>: float = external {}
+
+    # Shared grass appearance. Assign a preset to change appearance at runtime.
+    # Clearing it restores editor-authored local tuning.
+    var Preset<epic_internal>: ?grid_sample_grass_preset = external {}
+
+    # Uses Landscape terrain heights instead of the entity plane. Shown as
+    # Enable Heightmap in the editor.
+    var UseLandscapeHeight<epic_internal>: logic = external {}
+
+    # Fits an empty outline to descendant mesh bounds. Manual dimensions apply
+    # when no usable meshes exist.
+    var UseOwnerBounds<epic_internal>: logic = external {}
+  }
+
+  # Clears every Grid Sample Grass field beneath this entity's meshes,
+  # regardless of preset. Descendant meshes can cover a whole prefab.
+  grid_sample_grass_exclusion_component<epic_internal><native> := class<final_super>(component, enableable) {
+    # Stops excluding grass without removing this component's settings.
+    Disable<native><override>(): void
+
+    # Enables grass exclusion beneath the selected meshes.
+    Enable<native><override>(): void
+
+    # Succeeds when this exclusion is enabled.
+    IsEnabled<native><override>()<transacts><decides>: void
+
+    OnAddedToSceneInternal<native><override>(): void
+
+    OnRemovingFromSceneInternal<native><override>(): void
+
+    # Expands the footprint in centimeters. Negative values shrink it. At zero
+    # the grass stops at the shape itself.
+    var EdgeOffset<epic_internal>: float = external {}
+
+    @deprecated { Message := "Exclusions always use the visible meshes of the entity and everything below it. This setting has no effect." }
+    # Includes meshes on all descendant entities, so one exclusion can cover a
+    # whole prefab.
+    var IncludeDescendantMeshes<epic_internal>: logic = external {}
+
+    # Maximum distance in centimeters from the grass surface to the mesh bottom.
+    # Used when OnlyAffectNearGround is enabled.
+    var MaxGroundGap<epic_internal>: float = external {}
+
+    # Keeps grass under elevated meshes whose bottom is farther than
+    # MaxGroundGap from the grass surface.
+    var OnlyAffectNearGround<epic_internal>: logic = external {}
+
+    # Selects whether the exclusion shape comes from the meshes
+    # (`MeshFootprint`) or the authored outline (`CustomOutline`).
+    var Shape<epic_internal>: grid_sample_grass_exclusion_shape = external {}
+
+    @deprecated { Message := "Mesh footprints always use the tight shape. This setting has no effect." }
+    # Uses simple collision outlines when available, otherwise mesh bounds. Only
+    # applies when `Shape` is `MeshFootprint`.
+    var UseTightFootprint<epic_internal>: logic = external {}
+  }
+
+  # Where a grass exclusion gets its shape from.
+  grid_sample_grass_exclusion_shape<epic_internal><native> := enum<open> {
+    # Uses the authored outline, which moves with the entity. Use this for props
+    # that slide and turn on the ground.
+    CustomOutline
+
+    # Computes the shape from the visible meshes of the entity and everything
+    # below it, whenever they change. Use this for anything that tumbles, like
+    # a ball.
+    MeshFootprint
+  }
+
+  @replicatable
+  @import_as("/Script/GridSampleGrassSceneGraph.FGridSampleGrassEntityOutline")
+  # Editor-authored coverage points. Runtime Verse construction or editing of
+  # this outline is not exposed.
+  grid_sample_grass_outline<epic_internal><native> := struct<concrete> {}
+
+  using { /Verse.org/Assets }
+  using { /Verse.org/Native }
+  using { /Verse.org/SceneGraph }
+  using { /Verse.org/Temporary/EpicGamesRestricted/Network }
+  # A reusable asset containing Grid Sample Grass appearance settings.
+  grid_sample_grass_preset<epic_internal><native> := class<epic_internal><final><computes>(asset) {}
+
+  @import_as("/Script/GridSampleGrass.FGridSampleGrassTuning")
+  # Editor-authored grass settings. Runtime Verse code changes appearance by
+  # assigning Preset.
+  grid_sample_grass_tuning<epic_internal><native> := struct<concrete> {}
 }
 
 HealthPipeline<public> := module {
@@ -3216,31 +3360,61 @@ using { /Verse.org/Native }
 (/UnrealEngine.com:)Progression<public> := module {
   BroadcastVerbMessage<epic_internal><native>(Author: entity, SceneEvent: scene_event): void
 
+  CountedLevelDelta<epic_internal>(
+    Event: (/Verse.org:)Progression.progression_level_changed_event,
+    Mode: progression_level_changed_mode
+  )<computes>: int = external {}
+
+  CountedXPDelta<epic_internal>(
+    Event: (/Verse.org:)Progression.xp_changed_event,
+    Mode: xp_changed_mode
+  )<computes>: int = external {}
+
+  EstimateSnapshotPersistSize<epic_internal><native>(Snapshot: quest_progress_data)<reads>: int
+
   FindPersistedParticipation<epic_internal><native>(
     Data: quest_progress_data,
     Participant: (/Verse.org:)Progression.quest_participant
   )<decides><reads>: quest_membership_data
 
-  using { /UnrealEngine.com/Marketplace }
-  using { /Verse.org }
-  using { /Verse.org/SceneGraph }
-  using { /Verse.org/Simulation }
-  using { /Verse.org/StateMachine }
   # Module import path: /UnrealEngine.com/Progression/Levels
   Levels<epic_internal> := module {
-    @experimental
-    basic_level<epic_internal><native> := class<abstract> {
+    basic_level<epic_internal> := class<abstract>(progression_level_track) {}
+
+    basic_level_requirement<epic_internal> := class<abstract>(progression_level_track_requirement) {}
+
+    progression_level_track<epic_internal><native> := class<abstract>((/Verse.org:)Progression.has_progression_level) {
+      AddParticipant<epic_internal>(Participant: entity): void = external {}
+
       AddParticipant<epic_internal>(QuestParticipant: (/Verse.org:)Progression.quest_participant): void = external {}
 
+      AdoptProgress<epic_internal>(
+        Data: progression_level_track_progress_data
+      )<reads>: progression_level_track_progress_data = external {}
+
+      CheatFindEnrolledRewardRecipients<protected><final><native_callable>(
+        Reward: (/Verse.org:)Progression.progression_reward
+      )<reads>: [](/Verse.org:)Progression.progression_reward_recipient = external {}
+
+      CheatFindRewardForLevel<protected><final><native_callable>(
+        RewardLevel: int
+      )<transacts>: ?(/Verse.org:)Progression.progression_reward = external {}
+
       GetClassPath<epic_internal><final><native>()<reads>: string
+
+      GetLevel<override>()<reads>: (/Verse.org:)Progression.progression_level = external {}
 
       HandleXPSourceFired<epic_internal>(Source: xp_source, Context: gameplay_conditional_context): void = external {}
 
       Level<epic_internal><native>: (/Verse.org:)Progression.progression_level
 
-      LevelGates<epic_internal>: [int][]basic_level_requirement = external {}
+      LevelGates<epic_internal>: [int][]progression_level_track_requirement = external {}
 
-      LevelRewards<epic_internal>: [int][]quest_reward = external {}
+      LevelRewards<epic_internal>: [int](/Verse.org:)Progression.progression_reward = external {}
+
+      MakeRewardSourceForLevel<protected><final><native_callable>(
+        RewardLevel: int
+      )<transacts>: (/Verse.org:)Progression.progression_reward_source = external {}
 
       NotifyGatesChanged<epic_internal>(): void = external {}
 
@@ -3250,29 +3424,46 @@ using { /Verse.org/Native }
 
       RegisterLevel<epic_internal><native>(Owner: entity): void
 
+      RemoveParticipant<epic_internal>(Participant: entity): void = external {}
+
       RemoveParticipant<epic_internal>(QuestParticipant: (/Verse.org:)Progression.quest_participant): void = external {}
 
-      RepeatingLevelRewards<epic_internal>: []quest_reward = external {}
+      RepeatingLevelReward<epic_internal>: ?(/Verse.org:)Progression.progression_reward = external {}
 
-      ReportDroppedExcessXP<epic_internal><native>(Amount: int): void
+      ReportCrossingsCapReached<protected><final><native>(CurrentLevel: int, PaidLevel: int)<transacts>: void
+
+      ReportDroppedExtensionState<epic_internal><native>(Policy: string): void
+
+      ReportLevelPaidWithoutRecipient<protected><final><native>(RewardLevel: int, MissingCount: int)<transacts>: void
+
+      ReportQuestParticipantNotEnrolled<protected><final><native>(
+        QuestParticipant: (/Verse.org:)Progression.quest_participant
+      )<transacts>: void
+
+      ReportRefusedRecord<epic_internal><native>(SavedClassPath: string): void
+
+      ReportRestoreWhileActive<epic_internal><native>(): void
+
+      ReportRewardLevelBelowOne<protected><final><native>(LowestKey: int)<transacts>: void
+
+      ReportUnreachableRewardLevel<protected><final><native>(HighestKey: int, MaxLevel: int)<transacts>: void
 
       RestoreProgress<epic_internal>(
-        Data: basic_level_progress_data,
+        Data: progression_level_track_progress_data,
         Policy: (/Verse.org:)Progression.progression_level_sanitize_policy
       ): logic = external {}
 
-      SnapshotProgress<epic_internal>()<reads>: basic_level_progress_data = external {}
+      SnapshotProgress<epic_internal>()<reads>: progression_level_track_progress_data = external {}
 
-      SyncReplicationObservers<epic_internal><native>(Participants: [](/Verse.org:)Progression.quest_participant): void
+      SyncReplicationObservers<epic_internal><native>(Observers: []entity): void
 
       UnregisterLevel<epic_internal><native>(): void
 
       XPSources<epic_internal><native>: []xp_source = external {}
     }
 
-    @experimental
-    basic_level_progress_data<epic_internal> := class<final><persistable><computes> {
-      ExcessXP<epic_internal>: int = external {}
+    progression_level_track_progress_data<epic_internal> := class<final><persistable><computes> {
+      Extensions<epic_internal>: (/Verse.org:)Progression.progression_level_extension_progress_data = external {}
 
       FractionalLevel<epic_internal>: float = external {}
 
@@ -3285,8 +3476,21 @@ using { /Verse.org/Native }
       XP<epic_internal>: int = external {}
     }
 
-    @experimental
-    basic_level_requirement<epic_internal><native> := class<abstract> {
+    progression_level_track_progression_reward_source<epic_internal><native> := class<internal><final>(
+      (/Verse.org:)Progression.progression_reward_source
+    ) {
+      Entity<epic_internal>: ?entity = external {}
+
+      GetEntity<override>()<reads>: ?entity = external {}
+
+      GetSourceId<override><native>()<reads>: string
+
+      RewardLevel<epic_internal><native>: int
+
+      Track<epic_internal><native>: progression_level_track
+    }
+
+    progression_level_track_requirement<epic_internal><native> := class<abstract> {
       Evaluate<epic_internal>()<decides><reads>: void
 
       GetReason<epic_internal>()<reads>: message
@@ -3294,18 +3498,16 @@ using { /Verse.org/Native }
 
     using { /Verse.org }
     using { /Verse.org/SceneGraph }
-    @experimental
     xp_source<epic_internal><native> := class {
       Condition<epic_internal><native>: concrete_subtype(gameplay_conditional)
 
       XP<epic_internal><native>: int = external {}
     }
 
-    @experimental
     xp_source_listener<epic_internal><native> := class {
       OnConditionalExecuted<epic_internal>(Context: gameplay_conditional_context): void = external {}
 
-      Owner<epic_internal>: basic_level
+      Owner<epic_internal>: progression_level_track
 
       Source<epic_internal>: xp_source
     }
@@ -3356,9 +3558,42 @@ using { /Verse.org/Native }
     Payouts: [quest_reward][](/Verse.org:)Progression.quest_membership
   )<transacts>: result([quest_reward][](/Verse.org:)Progression.quest_membership, []quest_reward_error) = external {}
 
+  @experimental
+  MakeScheduleQuestErrorResultFrom<epic_internal><native_callable>(
+    Error: schedule_quest_error
+  ): result([](/Verse.org:)Progression.quest, []schedule_quest_error) = external {}
+
+  @experimental
+  MakeScheduleQuestsSuccessResult<epic_internal><native_callable>(
+    Quests: [](/Verse.org:)Progression.quest
+  ): result([](/Verse.org:)Progression.quest, []schedule_quest_error) = external {}
+
+  MatchesLevelClass<epic_internal>(
+    Author: entity,
+    Changed: ?(/Verse.org:)Progression.progression_level,
+    LevelClass: ?subtype((/Verse.org:)Progression.has_progression_level)
+  )<decides><reads>: void = external {}
+
   MergeRewardPayouts<epic_internal>(
     Entries: []tuple(quest_reward, [](/Verse.org:)Progression.quest_membership)
   )<reads>: [quest_reward][](/Verse.org:)Progression.quest_membership = external {}
+
+  PersistSizeLimitBytes<epic_internal><native>()<reads>: int
+
+  # Module import path: /UnrealEngine.com/Progression/ProgressionCoreRewardBuilders
+  ProgressionCoreRewardBuilders<epic_internal> := module {
+    MakeUnlockRewardFor<epic_internal><native_callable>(
+      TargetUnlock: (/Verse.org:)Progression.unlock,
+      IsLockOperation: logic
+    )<transacts>: (/UnrealEngine.com:)Progression.Unlocks.unlock_progression_reward = external {}
+
+    using { /UnrealEngine.com }
+    using { /Verse.org }
+    MakeXPRewardFor<epic_internal><native_callable>(
+      ProgressionLevel: (/Verse.org:)Progression.progression_level,
+      Amount: int
+    )<transacts>: xp_progression_reward = external {}
+  }
 
   RegisterGameplayConditional<epic_internal><native>(
     ContextAnchor: entity,
@@ -3366,18 +3601,13 @@ using { /Verse.org/Native }
     Callback: type { _(: gameplay_conditional_context): void }
   )<transacts>: result(gameplay_conditional_listener_handle, []register_gameplay_conditional_error)
 
-  RegisterInstancedVerbFilter<epic_internal><native>(
-    VerbFilter: verb_filter,
-    Callback: type { _(: entity, : scene_event, : float): void }
-  )<transacts>: result(verb_listener_handle, []register_verb_error)
-
   RegisterSharedVerbFilter<epic_internal><native>(
-    VerbFilter: verb_filter,
+    VerbFilter: any_verb_filter,
     Callback: type { _(: entity, : scene_event, : float): void }
   )<transacts>: result(verb_listener_handle, []register_verb_error)
 
   RegisterVerbFilter<epic_internal><native>(
-    VerbFilterType: subtype(verb_filter),
+    VerbFilterType: concrete_subtype(any_verb_filter),
     Callback: type { _(: entity, : scene_event, : float): void }
   )<transacts>: result(verb_listener_handle, []register_verb_error)
 
@@ -3386,11 +3616,204 @@ using { /Verse.org/Native }
     Callback: type { _(: entity, : scene_event): void }
   )<transacts>: result(verb_listener_handle, []register_verb_error)
 
+  ResolveTargetLevels<epic_internal>(
+    Level: ?(/Verse.org:)Progression.has_progression_level,
+    LevelClass: ?subtype((/Verse.org:)Progression.has_progression_level),
+    Participant: ?entity
+  )<reads>: [](/Verse.org:)Progression.progression_level = external {}
+
   RestoreQuestData<epic_internal><native>(Data: quest_progress_data)<transacts><decides>: (/Verse.org:)Progression.quest
 
-  SnapshotQuestData<epic_internal><native>(Quest: (/Verse.org:)Progression.quest)<reads>: quest_progress_data
+  SnapshotQuestData<epic_internal><native>(Quest: (/Verse.org:)Progression.quest)<decides><reads>: quest_progress_data
+
+  # Module import path: /UnrealEngine.com/Progression/Unlocks
+  Unlocks<epic_internal> := module {
+    MatchesUnlockClass<epic_internal>(
+      Author: entity,
+      Changed: (/Verse.org:)Progression.unlock,
+      UnlockClass: subtype((/Verse.org:)Progression.unlock)
+    )<decides><reads>: void = external {}
+
+    MeetsChangedMode<epic_internal>(
+      Event: (/Verse.org:)Progression.unlock_changed_event,
+      Mode: unlock_changed_mode
+    )<computes><decides>: void = external {}
+
+    ResolveTargetUnlocks<epic_internal>(
+      Unlock: ?(/Verse.org:)Progression.unlock,
+      UnlockClass: ?subtype((/Verse.org:)Progression.unlock),
+      Participant: entity
+    )<reads>: [](/Verse.org:)Progression.unlock = external {}
+
+    RestoreUnlockCollection<epic_internal>(
+      Collection: (/Verse.org:)Progression.unlock_collection,
+      Data: unlock_collection_progress_data
+    ): void = external {}
+
+    SnapshotUnlockCollection<epic_internal>(
+      Collection: (/Verse.org:)Progression.unlock_collection
+    )<reads>: unlock_collection_progress_data = external {}
+
+    using { /Verse.org }
+    using { /Verse.org/SceneGraph }
+    using { /Verse.org/Simulation }
+    unlock_changed_mode<epic_internal> := enum {
+      Locked
+
+      PerChange
+
+      Unlocked
+    }
+
+    unlock_changed_verb_conditional<epic_internal> := class<concrete>(gameplay_conditional_verbs) {
+      ConditionType<epic_internal>: unlock_condition_type = external {}
+
+      OnVerbMessageReceivedWithDelta<override>(
+        Author: entity,
+        SceneEvent: scene_event,
+        Delta: float
+      ): void = external {}
+
+      UnlockClass<epic_internal>: ?subtype((/Verse.org:)Progression.unlock) = external {}
+
+      VerbFilterTypes<override>: []concrete_subtype(any_verb_filter) = external {}
+    }
+
+    unlock_changed_verb_filter<epic_internal> := class<concrete>(
+      verb_filter((/Verse.org:)Progression.unlock_changed_event)
+    ) {
+      Evaluate<override>(Event: (/Verse.org:)Progression.unlock_changed_event)<decides><reads>: void = external {}
+
+      GetEventType<override>()<computes>: subtype(scene_event) = external {}
+
+      Mode<epic_internal>: unlock_changed_mode = external {}
+
+      Unlock<epic_internal>: ?(/Verse.org:)Progression.unlock = external {}
+    }
+
+    unlock_collection_progress_data<epic_internal> := class<final><persistable><computes> {
+      UnlockedTimes<epic_internal>: [string]int = external {}
+    }
+
+    unlock_condition_type<epic_internal> := enum {
+      Locked
+
+      Unlocked
+    }
+
+    unlock_operation<epic_internal><native> := enum {
+      Lock
+
+      Unlock
+    }
+
+    unlock_persistence_log<epic_internal><native> := class<final> {
+      ReportUnrestoredUnlock<epic_internal><final><native>(UnlockClassPath: string)<transacts>: void
+    }
+
+    unlock_progression_reward<epic_internal><native> := class((/Verse.org:)Progression.progression_reward) {
+      ApplyOperationToUnlock<protected><final><native>(
+        Target: (/Verse.org:)Progression.unlock,
+        Source: ?entity
+      )<transacts>: void
+
+      OnGrant<override>(
+        Context: (/Verse.org:)Progression.progression_reward_grant_context
+      )<transacts>: void = external {}
+
+      OnPreview<override>(
+        Context: (/Verse.org:)Progression.progression_reward_grant_context
+      )<transacts>: void = external {}
+
+      Operation<epic_internal><native>: unlock_operation = external {}
+
+      Unlock<epic_internal>: ?(/Verse.org:)Progression.unlock = external {}
+
+      UnlockClass<epic_internal>: ?subtype((/Verse.org:)Progression.unlock) = external {}
+    }
+
+    unlock_progression_reward_grant<epic_internal><native> := class((/Verse.org:)Progression.progression_reward_grant) {
+      Operation<epic_internal><native>: unlock_operation
+
+      Unlock<epic_internal><native>: (/Verse.org:)Progression.unlock
+    }
+
+    unlock_quest_objective<epic_internal> := class(conditional_objective) {
+      AddContributor<override>(Agent: agent)<transacts>: void = external {}
+
+      OnActivate<override>()<transacts>: void = external {}
+
+      OnDeactivate<override>()<transacts>: void = external {}
+
+      OnUnlockChangedVerb<epic_internal>(Author: entity, SceneEvent: scene_event, Delta: float): void = external {}
+
+      RemoveContributor<override>(Agent: agent)<transacts>: void = external {}
+
+      Unlock<epic_internal>: ?(/Verse.org:)Progression.unlock = external {}
+
+      UnlockClass<epic_internal>: ?subtype((/Verse.org:)Progression.unlock) = external {}
+
+      var RequiredProgress<override>: float = external {}
+
+      var<private> RegisteredVerbHandles<epic_internal>: []verb_listener_handle = external {}
+    }
+
+    unlock_quest_reward<epic_internal> := class(reaction_quest_reward) {
+      GetReactions<override>()<transacts>: []gameplay_reaction = external {}
+
+      Operation<epic_internal>: unlock_operation = external {}
+
+      Unlock<epic_internal>: ?(/Verse.org:)Progression.unlock = external {}
+
+      UnlockClass<epic_internal>: ?subtype((/Verse.org:)Progression.unlock) = external {}
+    }
+
+    unlock_reaction<epic_internal><native> := class(reward_gameplay_reaction) {
+      ApplyOperationToUnlock<protected><final><native>(
+        Target: (/Verse.org:)Progression.unlock,
+        Source: ?entity
+      )<transacts>: void
+
+      OnGrant<override>(Context: reward_gameplay_reaction_context)<transacts>: void = external {}
+
+      Operation<epic_internal><native>: unlock_operation = external {}
+
+      Unlock<epic_internal>: ?(/Verse.org:)Progression.unlock = external {}
+
+      UnlockClass<epic_internal>: ?subtype((/Verse.org:)Progression.unlock) = external {}
+    }
+
+    unlock_target_log<epic_internal><native> := class<final> {
+      ReportFilterRegistrationFailed<epic_internal><final><native>(PartName: string)<transacts>: void
+
+      ReportNoTarget<epic_internal><final><native>(PartName: string)<transacts>: void
+
+      ReportObjectiveNoTarget<epic_internal><final><native>(PartName: string)<transacts>: void
+
+      ReportRecipientOwnsNoUnlock<epic_internal><final><native>(
+        PartName: string,
+        Recipient: entity,
+        MissingClass: subtype((/Verse.org:)Progression.unlock)
+      )<transacts>: void
+
+      ReportTargetUnlockConflict<epic_internal><final><native>(
+        PartName: string,
+        Unlock: (/Verse.org:)Progression.unlock,
+        UnlockClass: subtype((/Verse.org:)Progression.unlock)
+      )<transacts>: void
+
+      ReportUnlockNotOwned<epic_internal><final><native>(
+        PartName: string,
+        UnlockClass: subtype((/Verse.org:)Progression.unlock),
+        Author: entity,
+        Unlock: (/Verse.org:)Progression.unlock
+      )<transacts>: void
+    }
+  }
 
   already_claimed_error<epic_internal><native> := class<epic_internal>(claim_reward_error) {}
+
+  any_verb_filter<public> := verb_filter(false)
 
   # A quest that auto-completes when its `Objective` is or becomes `Complete`,
   # and grants its `Rewards` once over the quest's live memberships on a
@@ -3460,11 +3883,6 @@ using { /Verse.org/Native }
       Agent: agent
     )<transacts>: void = external {}
 
-    RouteSetAnchor<epic_internal><native_callable>(
-      InObjective: (/Verse.org:)Progression.objective,
-      InAnchor: entity
-    )<transacts>: void = external {}
-
     # Writes `Objective`, moves the contributing agents across and activates it
     # if this quest is still running; completes this quest if the new objective
     # is already complete.
@@ -3472,6 +3890,33 @@ using { /Verse.org/Native }
 
     # Writes `Rewards` and refreshes what this quest shows in the quest UI.
     SetRewards<final><override><native>(InRewards: []quest_reward)<transacts>: void
+  }
+
+  using { /Verse.org }
+  @experimental
+  bundle_quest_extension<epic_internal><native> := class<epic_internal><final_super>(
+    quest_extension,
+    (/Verse.org:)Progression.has_quest_bundle
+  ) {}
+
+  @experimental
+  bundle_quest_snapshot_extension<epic_internal><native> := class<epic_internal>(quest_snapshot_extension) {
+    QuestBundlePath<epic_internal><native>: string
+  }
+
+  using { /UnrealEngine.com/Marketplace }
+  using { /Verse.org/SceneGraph }
+  using { /Verse.org/Simulation }
+  using { /Verse.org/StateMachine }
+  @experimental
+  calendar_event<epic_internal><native> := class<epic_internal><concrete> {
+    EndTimeSeconds<epic_internal><native>: int = external {}
+
+    GetEndTime<epic_internal><native><native_callable>()<reads>: int
+
+    GetStartTime<epic_internal><native><native_callable>()<reads>: int
+
+    StartTimeSeconds<epic_internal><native>: int = external {}
   }
 
   claim_reward_error<epic_internal><native> := class<epic_internal><abstract><castable> {}
@@ -3482,8 +3927,7 @@ using { /Verse.org/Native }
   # CompleteEvent rather than polling State.
   composite_objective<epic_internal><native> := class<epic_internal>(
     (/Verse.org:)Progression.objective,
-    (/Verse.org:)Progression.has_objective_contributors,
-    (/Verse.org:)Progression.has_objective_anchor
+    (/Verse.org:)Progression.has_objective_contributors
   ) {
     AddContributor<final><override>(Agent: agent)<transacts>: void = external {}
 
@@ -3505,13 +3949,6 @@ using { /Verse.org/Native }
       Agent: agent
     )<transacts>: void = external {}
 
-    RouteSetAnchor<epic_internal><native_callable>(
-      Child: (/Verse.org:)Progression.objective,
-      InAnchor: entity
-    )<transacts>: void = external {}
-
-    SetAnchor<final><override>(InAnchor: entity)<transacts>: void = external {}
-
     var Objectives<epic_internal><native>: [](/Verse.org:)Progression.objective = external {}
 
     var<private> RequiredCount<epic_internal><native>: int = external {}
@@ -3532,7 +3969,6 @@ using { /Verse.org/Native }
   conditional_objective<epic_internal><native> := class<epic_internal>(
     progress_objective,
     (/Verse.org:)Progression.has_objective_contributors,
-    (/Verse.org:)Progression.has_objective_anchor,
     has_gameplay_conditionals
   ) {
     AddContributor<override>(Agent: agent)<transacts>: void = external {}
@@ -3544,8 +3980,6 @@ using { /Verse.org/Native }
     OnDeactivate<override>()<transacts>: void = external {}
 
     RemoveContributor<override>(Agent: agent)<transacts>: void = external {}
-
-    SetAnchor<override>(InAnchor: entity)<transacts>: void = external {}
 
     var RegisteredHandles<epic_internal>: []gameplay_conditional_listener_handle = external {}
   }
@@ -3572,6 +4006,11 @@ using { /Verse.org/Native }
     var Caches<epic_internal>: []contextual_reactions_cache = external {}
   }
 
+  @experimental
+  daily_calendar_event<epic_internal><native> := class<epic_internal><concrete>(calendar_event) {
+    ResetTimeOfDaySeconds<epic_internal><native>: int = external {}
+  }
+
   ecosystem_entitlement<epic_internal><native> := class(entitlement) {
     PaidArea<final><override>: logic = external {}
 
@@ -3591,6 +4030,17 @@ using { /Verse.org/Native }
   }
 
   execute_gameplay_reaction_error<public><native> := class<epic_internal> {}
+
+  @experimental
+  expiration_quest_extension<epic_internal><native> := class<epic_internal><final_super>(
+    quest_extension,
+    (/Verse.org:)Progression.has_quest_expiration
+  ) {}
+
+  @experimental
+  expiration_quest_snapshot_extension<epic_internal><native> := class<epic_internal>(quest_snapshot_extension) {
+    ExpirationTimeSeconds<epic_internal><native>: int
+  }
 
   gameplay_conditional<epic_internal><native> := class {
     Attributes<epic_internal><native>: []gameplay_conditional_attribute = external {}
@@ -3645,7 +4095,7 @@ using { /Verse.org/Native }
 
     OnVerbMessageReceivedWithDelta<protected>(Author: entity, SceneEvent: scene_event, Delta: float): void = external {}
 
-    VerbFilterTypes<epic_internal>: []subtype(verb_filter) = external {}
+    VerbFilterTypes<epic_internal>: []concrete_subtype(any_verb_filter) = external {}
 
     VerbMessageTypes<epic_internal>: []subtype(scene_event) = external {}
   }
@@ -3778,7 +4228,6 @@ using { /Verse.org/Native }
     var<protected> Rewards<public><native>: []quest_reward = external {}
   }
 
-  @experimental
   has_xp_amount<epic_internal> := interface {
     GetXPAmount<epic_internal>()<reads>: int
   }
@@ -3825,6 +4274,8 @@ using { /Verse.org/Native }
       Participant: (/Verse.org:)Progression.quest_participant,
       Info: (/Verse.org:)Progression.quest_participant_info
     )<transacts>: void
+
+    SetQuestExtensions<final><override><native>(InExtensions: []quest_extension)<transacts>: void
   }
 
   not_ready_to_claim_error<epic_internal><native> := class<epic_internal>(claim_reward_error) {}
@@ -3888,27 +4339,42 @@ using { /Verse.org/Native }
     RequiredCount<epic_internal><native>: float = external {}
   }
 
-  @experimental
+  progression_level_changed_mode<epic_internal> := enum {
+    LevelsGained
+
+    PerChange
+  }
+
   progression_level_changed_verb_conditional<epic_internal> := class<concrete>(gameplay_conditional_verbs) {
     ConditionType<epic_internal>: progression_level_condition_type = external {}
+
+    LevelClass<epic_internal>: ?subtype((/Verse.org:)Progression.has_progression_level) = external {}
+
+    Mode<epic_internal>: progression_level_changed_mode = external {}
 
     OnVerbMessageReceivedWithDelta<override>(Author: entity, SceneEvent: scene_event, Delta: float): void = external {}
 
     TargetLevel<epic_internal>: int = external {}
 
-    VerbFilterTypes<override>: []subtype(verb_filter) = external {}
+    VerbFilterTypes<override>: []concrete_subtype(any_verb_filter) = external {}
   }
 
-  @experimental
-  progression_level_changed_verb_filter<epic_internal> := class(verb_filter) {
-    Evaluate<override>(SceneEvent: scene_event)<decides>: void = external {}
+  progression_level_changed_verb_filter<epic_internal> := class<concrete>(
+    verb_filter((/Verse.org:)Progression.progression_level_changed_event)
+  ) {
+    Evaluate<override>(
+      Event: (/Verse.org:)Progression.progression_level_changed_event
+    )<decides><reads>: void = external {}
 
-    GetDelta<override>(SceneEvent: scene_event): float = external {}
+    GetDelta<override>(Event: (/Verse.org:)Progression.progression_level_changed_event)<reads>: float = external {}
 
-    Level<epic_internal>: ?(/Verse.org:)Progression.progression_level = external {}
+    GetEventType<override>()<computes>: subtype(scene_event) = external {}
+
+    Level<epic_internal>: ?(/Verse.org:)Progression.has_progression_level = external {}
+
+    Mode<epic_internal>: progression_level_changed_mode = external {}
   }
 
-  @experimental
   progression_level_condition_type<epic_internal> := enum {
     AnyChange
 
@@ -3917,11 +4383,12 @@ using { /Verse.org/Native }
     ReachedTarget
   }
 
-  @experimental
   progression_level_quest_objective<epic_internal> := class(conditional_objective) {
     AddContributor<override>(Agent: agent)<transacts>: void = external {}
 
-    Level<epic_internal>: ?(/Verse.org:)Progression.progression_level = external {}
+    Level<epic_internal>: ?(/Verse.org:)Progression.has_progression_level = external {}
+
+    LevelClass<epic_internal>: ?subtype((/Verse.org:)Progression.has_progression_level) = external {}
 
     OnActivate<override>()<transacts>: void = external {}
 
@@ -3934,6 +4401,72 @@ using { /Verse.org/Native }
     TargetLevel<epic_internal>: int = external {}
 
     var RegisteredVerbHandles<epic_internal>: []verb_listener_handle = external {}
+
+    var RequiredProgress<override>: float = external {}
+  }
+
+  progression_level_target_log<epic_internal><native> := class<final> {
+    ReportFilterRegistrationFailed<epic_internal><final><native>(PartName: string)<transacts>: void
+
+    ReportLevelAlreadyPaid<epic_internal><final><native>(
+      PartName: string,
+      Level: (/Verse.org:)Progression.progression_level,
+      First: ?entity,
+      Later: ?entity
+    )<transacts>: void
+
+    ReportLevelNotOwned<epic_internal><final><native>(
+      PartName: string,
+      LevelClass: subtype((/Verse.org:)Progression.has_progression_level),
+      Author: entity,
+      Level: (/Verse.org:)Progression.progression_level
+    )<transacts>: void
+
+    ReportNoTarget<epic_internal><final><native>(PartName: string)<transacts>: void
+
+    ReportObjectiveNoTarget<epic_internal><final><native>(PartName: string)<transacts>: void
+
+    ReportRecipientOwnsNoLevel<epic_internal><final><native>(
+      PartName: string,
+      Recipient: entity,
+      MissingClass: subtype((/Verse.org:)Progression.has_progression_level)
+    )<transacts>: void
+
+    ReportSourceFiredOnOwnLevel<epic_internal><final><native>(
+      Level: (/Verse.org:)Progression.progression_level,
+      Condition: subtype(gameplay_conditional)
+    )<transacts>: void
+
+    ReportSourceRegistrationFailed<epic_internal><final><native>(
+      Level: (/Verse.org:)Progression.progression_level,
+      Condition: subtype(gameplay_conditional)
+    )<transacts>: void
+
+    ReportTargetLevelConflict<epic_internal><final><native>(
+      PartName: string,
+      Level: (/Verse.org:)Progression.progression_level,
+      LevelClass: subtype((/Verse.org:)Progression.has_progression_level)
+    )<transacts>: void
+
+    ReportZeroAmount<epic_internal><final><native>(PartName: string)<transacts>: void
+  }
+
+  progression_reward_quest_reward<epic_internal> := class(quest_reward) {
+    CanGrant<override>()<reads>: result(void, []quest_reward_error) = external {}
+
+    CanReceive<override>(
+      Membership: (/Verse.org:)Progression.quest_membership
+    )<reads>: result(void, []quest_reward_error) = external {}
+
+    OnGrant<override>(Memberships: [](/Verse.org:)Progression.quest_membership)<transacts>: void = external {}
+
+    Reward<epic_internal>: (/Verse.org:)Progression.progression_reward
+  }
+
+  progression_reward_reaction<epic_internal> := class(reward_gameplay_reaction) {
+    OnGrant<override>(Context: reward_gameplay_reaction_context)<transacts>: void = external {}
+
+    Reward<epic_internal>: (/Verse.org:)Progression.progression_reward
   }
 
   using { /Verse.org/Assets }
@@ -3947,7 +4480,7 @@ using { /Verse.org/Native }
     SortOrder<public><native>: rational
   }
 
-  quest_extension<epic_internal><native> := class<epic_internal><abstract><castable> {
+  quest_extension<epic_internal><native> := class<epic_internal><abstract><castable><final_super_base> {
     CanAbandon<epic_internal><native><native_callable>(
       QuestParticipant: (/Verse.org:)Progression.quest_participant
     )<reads>: result(void, [](/Verse.org:)Progression.abandon_quest_error)
@@ -3975,6 +4508,12 @@ using { /Verse.org/Native }
     OnJoin<epic_internal><native><native_callable>(QuestParticipant: (/Verse.org:)Progression.quest_participant): void
   }
 
+  quest_extension_snapshot<epic_internal><native> := class<epic_internal><final><persistable> {
+    ExtendedData<epic_internal><native>: ?string
+
+    ExtensionVersePath<epic_internal><native>: string
+  }
+
   quest_membership_data<epic_internal><native> := class<epic_internal><final><persistable> {
     Contributes<epic_internal><native>: logic = external {}
 
@@ -3986,6 +4525,8 @@ using { /Verse.org/Native }
   }
 
   quest_progress_data<epic_internal><native> := class<epic_internal><final><persistable> {
+    ExtensionSnapshots<epic_internal><native>: []quest_extension_snapshot = external {}
+
     Failed<epic_internal><native>: logic = external {}
 
     Memberships<epic_internal><native>: []quest_membership_data = external {}
@@ -3997,6 +4538,40 @@ using { /Verse.org/Native }
     QuestVersePath<epic_internal><native>: string = external {}
 
     State<epic_internal><native>: (/Verse.org:)Progression.quest_state = external {}
+  }
+
+  quest_progression_reward<epic_internal><native> := class((/Verse.org:)Progression.progression_reward) {
+    GrantQuestTo<protected>(Owner: entity)<transacts>: ?(/Verse.org:)Progression.quest = external {}
+
+    OnGrant<override>(Context: (/Verse.org:)Progression.progression_reward_grant_context)<transacts>: void = external {}
+
+    OnPreview<override>(
+      Context: (/Verse.org:)Progression.progression_reward_grant_context
+    )<transacts>: void = external {}
+
+    QuestClass<epic_internal>: concrete_subtype((/Verse.org:)Progression.quest)
+
+    ReportNoAgentWithQuestManager<protected><final><native>(Owner: entity)<transacts>: void
+
+    ReportQuestRefused<protected><final><native>(Owner: entity)<transacts>: void
+
+    ReportRevokeRefused<protected><final><native>(Owner: entity)<transacts>: void
+  }
+
+  quest_progression_reward_grant<epic_internal><native> := class((/Verse.org:)Progression.progression_reward_grant) {
+    Quest<epic_internal><native>: ?(/Verse.org:)Progression.quest = external {}
+
+    QuestClass<epic_internal><native>: concrete_subtype((/Verse.org:)Progression.quest)
+  }
+
+  quest_progression_reward_source<epic_internal><native> := class<internal><final>(
+    (/Verse.org:)Progression.progression_reward_source
+  ) {
+    GetSourceId<override><native>()<reads>: string
+
+    Quest<epic_internal><native>: (/Verse.org:)Progression.quest
+
+    QuestReward<epic_internal><native>: quest_reward
   }
 
   # A unit of payout a quest hands to its memberships. Subclass it to grant
@@ -4052,11 +4627,51 @@ using { /Verse.org/Native }
     Reward<public><native>: quest_reward
   }
 
+  @experimental
+  quest_schedule<epic_internal><native> := class<epic_internal><abstract><unique><castable> {
+    Bundles<epic_internal><native>: []concrete_subtype((/Verse.org:)Progression.quest_bundle)
+
+    Event<epic_internal><native>: concrete_subtype(calendar_event)
+  }
+
+  @experimental
+  quest_snapshot_extension<epic_internal><native> := class<epic_internal><abstract><castable> {
+    GenerateJSON<epic_internal><native><native_callable>()<reads>: string
+  }
+
+  reaction_progression_reward<epic_internal> := class((/Verse.org:)Progression.progression_reward) {
+    OnGrant<override>(Context: (/Verse.org:)Progression.progression_reward_grant_context)<transacts>: void = external {}
+
+    OnPreview<override>(
+      Context: (/Verse.org:)Progression.progression_reward_grant_context
+    )<transacts>: void = external {}
+
+    Reactions<epic_internal>: []gameplay_reaction = external {}
+  }
+
+  reaction_progression_reward_grant<epic_internal><native> := class((/Verse.org:)Progression.progression_reward_grant) {
+    Reactions<epic_internal><native>: []gameplay_reaction
+  }
+
+  reaction_quest_reward<epic_internal><native> := class(quest_reward) {
+    GetReactions<epic_internal>()<transacts>: []gameplay_reaction = external {}
+
+    OnGrant<override>(Memberships: [](/Verse.org:)Progression.quest_membership)<transacts>: void = external {}
+
+    Reactions<epic_internal>: []gameplay_reaction = external {}
+
+    ReportNoReactions<protected><final><native>()<transacts>: void
+
+    ReportReactionFailed<protected><final><native>(Index: int, Count: int)<transacts>: void
+
+    ReportRecipientWithoutAgent<protected><final><native>()<transacts>: void
+  }
+
   register_gameplay_conditional_error<public><native> := class<epic_internal> {}
 
   register_verb_error<public><native> := class<epic_internal> {}
 
-  reward_claim_quest_extension<epic_internal><native> := class<epic_internal>(quest_extension) {
+  reward_claim_quest_extension<epic_internal><native> := class<epic_internal><final_super>(quest_extension) {
     CanGrantRewards<override><native><native_callable>(
       Memberships: [](/Verse.org:)Progression.quest_membership
     )<reads>: result(void, []quest_reward_error)
@@ -4077,6 +4692,42 @@ using { /Verse.org/Native }
     var<private> PendingClaim<epic_internal><native>: logic = external {}
   }
 
+  reward_gameplay_reaction<epic_internal><native> := class<abstract>(gameplay_reaction) {
+    Execute<final><override>(
+      Context: gameplay_reaction_context
+    )<transacts>: result(void, []execute_gameplay_reaction_error) = external {}
+
+    OnGrant<protected>(Context: reward_gameplay_reaction_context)<transacts>: void
+  }
+
+  reward_gameplay_reaction_context<epic_internal> := class<final>(gameplay_reaction_context) {
+    Recipients<epic_internal>: []entity = external {}
+  }
+
+  @experimental
+  schedule_quest_error<epic_internal><native> := class<epic_internal><abstract><computes><castable> {}
+
+  @experimental
+  schedule_quest_failed_error<epic_internal><native> := class<epic_internal>(schedule_quest_error) {}
+
+  @experimental
+  schedule_quest_vetoed_error<epic_internal><native> := class<epic_internal>(schedule_quest_error) {}
+
+  @experimental
+  scheduled_quest_granter_component<epic_internal><native> := class<epic_internal><final_super>(
+    (/Verse.org:)Progression.quest_granter_component
+  ) {
+    ScheduleQuests<epic_internal><final><native>(
+      Manager: (/Verse.org:)Progression.quest_manager_component
+    )<transacts>: result([](/Verse.org:)Progression.quest, []schedule_quest_error)
+
+    ScheduleQuestsOverFrames<epic_internal><final>(
+      Manager: (/Verse.org:)Progression.quest_manager_component
+    )<suspends>: result([](/Verse.org:)Progression.quest, []schedule_quest_error) = external {}
+
+    SchedulesToGrant<epic_internal><native>: []concrete_subtype(quest_schedule)
+  }
+
   # An objective that requires completing a sequence of sub-objectives in order,
   # advancing to the next sub-objective when the current one is complete.
   # The stage cursor advances only while the sequence is active; sub-objectives
@@ -4084,8 +4735,7 @@ using { /Verse.org/Native }
   # sequence reads Complete on restore without activation.
   sequential_objective<epic_internal><native> := class<epic_internal>(
     (/Verse.org:)Progression.objective,
-    (/Verse.org:)Progression.has_objective_contributors,
-    (/Verse.org:)Progression.has_objective_anchor
+    (/Verse.org:)Progression.has_objective_contributors
   ) {
     AddContributor<final><override>(Agent: agent)<transacts>: void = external {}
 
@@ -4106,13 +4756,6 @@ using { /Verse.org/Native }
       Child: (/Verse.org:)Progression.objective,
       Agent: agent
     )<transacts>: void = external {}
-
-    RouteSetAnchor<epic_internal><native_callable>(
-      Child: (/Verse.org:)Progression.objective,
-      InAnchor: entity
-    )<transacts>: void = external {}
-
-    SetAnchor<final><override>(InAnchor: entity)<transacts>: void = external {}
 
     var Objectives<epic_internal><native>: [](/Verse.org:)Progression.objective
 
@@ -4136,14 +4779,11 @@ using { /Verse.org/Native }
   # reads not-complete and the persisted state id is diagnostic only.
   state_machine_objective<epic_internal><native> := class<epic_internal>(
     (/Verse.org:)Progression.objective,
-    (/Verse.org:)Progression.has_objective_contributors,
-    (/Verse.org:)Progression.has_objective_anchor
+    (/Verse.org:)Progression.has_objective_contributors
   ) {
     AddContributor<final><override>(Agent: agent)<transacts>: void = external {}
 
     GetProgress<override><native><native_callable>()<reads>: message
-
-    OnActivate<override><native><native_callable>()<transacts>: void
 
     RemoveContributor<final><override>(Agent: agent)<transacts>: void = external {}
 
@@ -4156,13 +4796,6 @@ using { /Verse.org/Native }
       Child: (/Verse.org:)Progression.objective,
       Agent: agent
     )<transacts>: void = external {}
-
-    RouteSetAnchor<epic_internal><native_callable>(
-      Child: (/Verse.org:)Progression.objective,
-      InAnchor: entity
-    )<transacts>: void = external {}
-
-    SetAnchor<final><override>(InAnchor: entity)<transacts>: void = external {}
 
     UpdateCurrentState<epic_internal><final><native>(): void
 
@@ -4185,8 +4818,7 @@ using { /Verse.org/Native }
 
   timed_objective<epic_internal><native> := class<epic_internal>(
     (/Verse.org:)Progression.objective,
-    (/Verse.org:)Progression.has_objective_contributors,
-    (/Verse.org:)Progression.has_objective_anchor
+    (/Verse.org:)Progression.has_objective_contributors
   ) {
     AddContributor<final><override>(Agent: agent)<transacts>: void = external {}
 
@@ -4203,13 +4835,6 @@ using { /Verse.org/Native }
       Child: (/Verse.org:)Progression.objective,
       Agent: agent
     )<transacts>: void = external {}
-
-    RouteSetAnchor<epic_internal><native_callable>(
-      Child: (/Verse.org:)Progression.objective,
-      InAnchor: entity
-    )<transacts>: void = external {}
-
-    SetAnchor<final><override>(InAnchor: entity)<transacts>: void = external {}
 
     TimeExpiredEvent<epic_internal><final><native>: listenable(timed_objective) = external {}
 
@@ -4236,10 +4861,17 @@ using { /Verse.org/Native }
     Event<epic_internal>: scene_event
   }
 
-  verb_filter<public><native> := class<epic_internal><abstract> {
-    Evaluate<epic_internal><native_callable>(SceneEvent: scene_event)<decides>: void
+  verb_filter<public><native>(t: subtype(scene_event)) := class<epic_internal><abstract> {
+    Evaluate<epic_internal><native_callable>(Event: t)<decides><reads>: void
 
-    GetDelta<epic_internal><native_callable>(SceneEvent: scene_event): float
+    GetDelta<epic_internal><native_callable>(Event: t)<reads>: float = external {}
+
+    GetEventType<epic_internal><native_callable>()<computes>: subtype(scene_event) = external {}
+
+    (/UnrealEngine.com/Progression/verb_filter:)Progression_verb_filter_Variance<private>(
+      : t,
+      : t
+    ): tuple() = external {}
   }
 
   verb_listener_handle<public><native> := class<epic_internal><final> {
@@ -4258,17 +4890,132 @@ using { /Verse.org/Native }
     OnReceive<override>(SceneEvent: scene_event): logic = external {}
   }
 
+  @experimental
+  weekly_calendar_event<epic_internal><native> := class<epic_internal><concrete>(calendar_event) {
+    ResetDayOfWeek<epic_internal><native>: int = external {}
+
+    ResetTimeOfDaySeconds<epic_internal><native>: int = external {}
+  }
+
+  xp_amount_progression_reward_error<epic_internal> := class((/Verse.org:)Progression.progression_reward_error) {}
+
+  xp_changed_mode<epic_internal> := enum {
+    LifetimeXPDelta
+
+    XPDelta
+  }
+
+  xp_changed_verb_conditional<epic_internal> := class<concrete>(gameplay_conditional_verbs) {
+    LevelClass<epic_internal>: ?subtype((/Verse.org:)Progression.has_progression_level) = external {}
+
+    Mode<epic_internal>: xp_changed_mode = external {}
+
+    OnVerbMessageReceivedWithDelta<override>(Author: entity, SceneEvent: scene_event, Delta: float): void = external {}
+
+    VerbFilterTypes<override>: []concrete_subtype(any_verb_filter) = external {}
+  }
+
+  xp_changed_verb_filter<epic_internal> := class<concrete>(verb_filter((/Verse.org:)Progression.xp_changed_event)) {
+    Evaluate<override>(Event: (/Verse.org:)Progression.xp_changed_event)<decides><reads>: void = external {}
+
+    GetDelta<override>(Event: (/Verse.org:)Progression.xp_changed_event)<reads>: float = external {}
+
+    GetEventType<override>()<computes>: subtype(scene_event) = external {}
+
+    Level<epic_internal>: ?(/Verse.org:)Progression.has_progression_level = external {}
+
+    Mode<epic_internal>: xp_changed_mode = external {}
+  }
+
   xp_entitlement<epic_internal><native> := class(ecosystem_entitlement) {
     Consumable<final><override>: logic = external {}
   }
 
-  @experimental
-  xp_quest_reward<epic_internal><native> := class(quest_reward) {
+  xp_gain_verb_filter<epic_internal> := class<concrete>(verb_filter((/Verse.org:)Progression.xp_changed_event)) {
+    Evaluate<override>(Event: (/Verse.org:)Progression.xp_changed_event)<decides><reads>: void = external {}
+
+    GetDelta<override>(Event: (/Verse.org:)Progression.xp_changed_event)<reads>: float = external {}
+
+    GetEventType<override>()<computes>: subtype(scene_event) = external {}
+  }
+
+  xp_progression_reward<epic_internal><native> := class((/Verse.org:)Progression.progression_reward) {
     Amount<epic_internal><native>: int = external {}
 
-    Level<epic_internal><native>: ?(/Verse.org:)Progression.progression_level = external {}
+    CanGrant<override>()<reads>: result(void, [](/Verse.org:)Progression.progression_reward_error) = external {}
 
-    OnGrant<final><override><native>(Memberships: [](/Verse.org:)Progression.quest_membership)<transacts>: void
+    GrantXPToLevel<protected><final><native>(
+      Target: (/Verse.org:)Progression.progression_level,
+      Source: ?entity
+    )<transacts>: void
+
+    Level<epic_internal>: ?(/Verse.org:)Progression.has_progression_level = external {}
+
+    LevelClass<epic_internal>: ?subtype((/Verse.org:)Progression.has_progression_level) = external {}
+
+    OnGrant<override>(Context: (/Verse.org:)Progression.progression_reward_grant_context)<transacts>: void = external {}
+
+    OnPreview<override>(
+      Context: (/Verse.org:)Progression.progression_reward_grant_context
+    )<transacts>: void = external {}
+
+    ReportAmountBelowOne<protected><final><native>()<reads>: void
+  }
+
+  xp_progression_reward_grant<epic_internal><native> := class((/Verse.org:)Progression.progression_reward_grant) {
+    Amount<epic_internal><native>: int
+
+    Level<epic_internal><native>: (/Verse.org:)Progression.progression_level
+  }
+
+  xp_quest_objective<epic_internal><native> := class(
+    progress_objective,
+    (/Verse.org:)Progression.has_objective_contributors
+  ) {
+    AddContributor<override>(Agent: agent)<transacts>: void = external {}
+
+    Level<epic_internal>: ?(/Verse.org:)Progression.has_progression_level = external {}
+
+    LevelClass<epic_internal>: ?subtype((/Verse.org:)Progression.has_progression_level) = external {}
+
+    Mode<epic_internal>: xp_changed_mode = external {}
+
+    OnActivate<override>()<transacts>: void = external {}
+
+    OnDeactivate<override>()<transacts>: void = external {}
+
+    RemoveContributor<override>(Agent: agent)<transacts>: void = external {}
+
+    RequiredXP<epic_internal>: int = external {}
+
+    var RequiredProgress<override>: float = external {}
+
+    var<private> RegisteredVerbHandles<epic_internal>: []verb_listener_handle = external {}
+  }
+
+  xp_quest_reward<epic_internal><native> := class(reaction_quest_reward) {
+    Amount<epic_internal><native>: int = external {}
+
+    GetReactions<override>()<transacts>: []gameplay_reaction = external {}
+
+    Level<epic_internal>: ?(/Verse.org:)Progression.has_progression_level = external {}
+
+    LevelClass<epic_internal>: ?subtype((/Verse.org:)Progression.has_progression_level) = external {}
+  }
+
+  xp_reaction<epic_internal><native> := class(reward_gameplay_reaction) {
+    Amount<epic_internal><native>: int = external {}
+
+    GrantXPToLevel<protected><final><native>(
+      Target: (/Verse.org:)Progression.progression_level,
+      Source: ?entity
+    )<transacts>: void
+
+    Level<epic_internal>: ?(/Verse.org:)Progression.has_progression_level = external {}
+
+    LevelClass<epic_internal>: ?subtype((/Verse.org:)Progression.has_progression_level) = external {}
+
+    OnGrant<override>(Context: reward_gameplay_reaction_context)<transacts>: void = external {}
   }
 }
 
@@ -4461,6 +5208,159 @@ Social<public> := module {
   }
 }
 
+Telemetry<public> := module {
+  CustomScope<epic_internal>(Kind: string, Id: string)<computes>: telemetry_scope = external {}
+
+  GlobalScope<epic_internal>()<computes>: telemetry_scope = external {}
+
+  GuildScope<epic_internal>(GuildId: string)<computes>: telemetry_scope = external {}
+
+  MakeAttribute<epic_internal>(Key: string, Value: float)<transacts>: telemetry_attribute = external {}
+
+  MakeAttribute<epic_internal>(Key: string, Value: int)<transacts>: telemetry_attribute = external {}
+
+  MakeAttribute<epic_internal>(Key: string, Value: string)<transacts>: telemetry_attribute = external {}
+
+  MakeTelemetryCounter<epic_internal><native>(Channel: subtype(telemetry_channel))<converges>: telemetry_counter
+
+  MakeTelemetryEvent<epic_internal><native>(Channel: subtype(telemetry_channel))<converges>: telemetry_event
+
+  MakeTelemetryGauge<epic_internal><native>(Channel: subtype(telemetry_channel))<converges>: telemetry_gauge
+
+  MakeTelemetryHistogram<epic_internal><native>(Channel: subtype(telemetry_channel))<converges>: telemetry_histogram
+
+  MakeTelemetryUpDownCounter<epic_internal><native>(
+    Channel: subtype(telemetry_channel)
+  )<converges>: telemetry_updown_counter
+
+  PlayerScope<epic_internal><native>(Player: player)<computes>: telemetry_scope
+
+  SessionScope<epic_internal>()<computes>: telemetry_scope = external {}
+
+  TeamScope<epic_internal>(TeamId: string)<computes>: telemetry_scope = external {}
+
+  telemetry_attribute<epic_internal><native> := class<final><unique> {
+    Key<public><native>: string
+
+    Kind<public><native>: telemetry_attribute_kind
+
+    Value<public><native>: string
+  }
+
+  telemetry_attribute_kind<epic_internal><native> := enum<open> {
+    FloatKind
+
+    IntKind
+
+    StringKind
+  }
+
+  using { /UnrealEngine.com/Temporary/Diagnostics }
+  using { /Verse.org/Simulation }
+  # Verse path: /UnrealEngine.com/Telemetry
+  telemetry_channel<epic_internal><native> := class(log_channel) {}
+
+  telemetry_counter<epic_internal><native> := class<internal><final> {
+    Add<public>(
+      Player: player,
+      Delta: int,
+      ?Attributes: []telemetry_attribute = external {}
+    )<computes><decides>: void = external {}
+
+    Add<public>(
+      Scope: telemetry_scope,
+      Delta: int,
+      ?Attributes: []telemetry_attribute = external {}
+    )<computes><decides>: void = external {}
+
+    AddGlobal<public>(
+      Delta: int,
+      ?Attributes: []telemetry_attribute = external {}
+    )<computes><decides>: void = external {}
+
+    Channel<public><native>: subtype(telemetry_channel)
+
+    Increment<public>(Player: player, ?Attributes: []telemetry_attribute = external {})<computes>: void = external {}
+
+    Increment<public>(
+      Scope: telemetry_scope,
+      ?Attributes: []telemetry_attribute = external {}
+    )<computes>: void = external {}
+
+    IncrementGlobal<public>(?Attributes: []telemetry_attribute = external {})<computes>: void = external {}
+  }
+
+  telemetry_event<epic_internal><native> := class<internal><final> {
+    Channel<public><native>: subtype(telemetry_channel)
+
+    Emit<public>(Player: player, ?Attributes: []telemetry_attribute = external {})<computes>: void = external {}
+
+    Emit<public>(Scope: telemetry_scope, ?Attributes: []telemetry_attribute = external {})<computes>: void = external {}
+
+    EmitGlobal<public>(?Attributes: []telemetry_attribute = external {})<computes>: void = external {}
+  }
+
+  telemetry_gauge<epic_internal><native> := class<internal><final> {
+    Channel<public><native>: subtype(telemetry_channel)
+
+    Record<public>(
+      Player: player,
+      Value: float,
+      ?Attributes: []telemetry_attribute = external {}
+    )<computes>: void = external {}
+
+    Record<public>(
+      Scope: telemetry_scope,
+      Value: float,
+      ?Attributes: []telemetry_attribute = external {}
+    )<computes>: void = external {}
+
+    RecordGlobal<public>(Value: float, ?Attributes: []telemetry_attribute = external {})<computes>: void = external {}
+  }
+
+  telemetry_histogram<epic_internal><native> := class<internal><final> {
+    Channel<public><native>: subtype(telemetry_channel)
+
+    Record<public>(
+      Player: player,
+      Value: float,
+      ?Attributes: []telemetry_attribute = external {}
+    )<computes>: void = external {}
+
+    Record<public>(
+      Scope: telemetry_scope,
+      Value: float,
+      ?Attributes: []telemetry_attribute = external {}
+    )<computes>: void = external {}
+
+    RecordGlobal<public>(Value: float, ?Attributes: []telemetry_attribute = external {})<computes>: void = external {}
+  }
+
+  telemetry_scope<epic_internal><native> := class<final><computes> {
+    Id<public><native>: string
+
+    Kind<public><native>: string
+  }
+
+  telemetry_updown_counter<epic_internal><native> := class<internal><final> {
+    Add<public>(
+      Player: player,
+      Delta: int,
+      ?Attributes: []telemetry_attribute = external {}
+    )<computes>: void = external {}
+
+    Add<public>(
+      Scope: telemetry_scope,
+      Delta: int,
+      ?Attributes: []telemetry_attribute = external {}
+    )<computes>: void = external {}
+
+    AddGlobal<public>(Delta: int, ?Attributes: []telemetry_attribute = external {})<computes>: void = external {}
+
+    Channel<public><native>: subtype(telemetry_channel)
+  }
+}
+
 Temporary<public> := module {
   # Verse path: /UnrealEngine.com/Temporary
   # Module import path: /UnrealEngine.com/Temporary/Curves
@@ -4507,6 +5407,119 @@ Temporary<public> := module {
 
   # Module import path: /UnrealEngine.com/Temporary/Diagnostics
   (/UnrealEngine.com/Temporary:)Diagnostics<public> := module {
+    # Module import path: /UnrealEngine.com/Temporary/Diagnostics/ConsoleVariables
+    # Reads console variables by name, with no cvar object: for a one-off read
+    # or a name built at runtime. A nested module so these names can't clash
+    # with the cvar helpers some game modules already define.
+    ConsoleVariables<epic_internal> := module {
+      # Gets the float cvar `Name`. Fails when it does not exist, and fails with
+      # an error log when it is not a float.
+      GetCVarAsFloat<epic_internal><native>(Name: string)<decides><reads><predicts>: float
+
+      # Gets the int cvar `Name`. Fails when it does not exist, and fails with
+      # an error log when it is not an int.
+      GetCVarAsInt<epic_internal><native>(Name: string)<decides><reads><predicts>: int
+
+      # Gets the bool cvar `Name`. Fails when it does not exist, and fails with
+      # an error log when it is not a bool.
+      GetCVarAsLogic<epic_internal><native>(Name: string)<decides><reads><predicts>: logic
+
+      # Gets the string cvar `Name`. Fails when it does not exist, and fails
+      # with an error log when it is not a string.
+      GetCVarAsString<epic_internal><native>(Name: string)<decides><reads><predicts>: string
+
+      # Succeeds when the cvar `Name` exists and is enabled: a true bool, a
+      # non-zero int or float, or a string such as "true" or "1". Fails when it
+      # is not enabled or does not exist.
+      IsCVarEnabled<epic_internal><native>(Name: string)<decides><reads><predicts>: void
+    }
+
+    # A float console variable, found by its full `Name`. `Get` reads any float
+    # cvar. `Register` creates one named `<Owner>.Verse.<Name>`, such
+    # as `MyGame.Verse.BoostScale`.
+    cvar_float<epic_internal><native> := class<final> {
+      # Gets the value. Fails when the cvar does not exist, and fails with an
+      # error log when it is not a float.
+      Get<epic_internal><native>()<decides><reads><predicts>: float
+
+      # The full console variable name, such as `MyGame.Verse.BoostScale`.
+      Name<epic_internal><native>: string
+
+      # Registers the cvar with normal flags, so the console, ini, -dpcvars and
+      # hotfixes can set it, including a value set before this call. Keeps the
+      # cvar and its current value when it already exists as a float. Fails when
+      # `Name` is not `<Owner>.Verse.<Name>` or contains whitespace, '=', ',' or
+      # '@', when `DefaultValue` is not a finite 32-bit float, or when the cvar
+      # exists with another type. A failing transaction never undoes
+      # the registration.
+      Register<epic_internal><native>(DefaultValue: float, Help: string)<transacts><decides>: void
+    }
+
+    # An int console variable, found by its full `Name`. `Get` reads any int
+    # cvar. `Register` creates one named `<Owner>.Verse.<Name>`, such
+    # as `MyGame.Verse.BallSpawnType`.
+    cvar_int<epic_internal><native> := class<final> {
+      # Gets the value. Fails when the cvar does not exist, and fails with an
+      # error log when it is not an int.
+      Get<epic_internal><native>()<decides><reads><predicts>: int
+
+      # The full console variable name, such as `MyGame.Verse.BallSpawnType`.
+      Name<epic_internal><native>: string
+
+      # Registers the cvar with normal flags, so the console, ini, -dpcvars and
+      # hotfixes can set it, including a value set before this call. Keeps the
+      # cvar and its current value when it already exists as an int. Fails when
+      # `Name` is not `<Owner>.Verse.<Name>` or contains whitespace, '=', ',' or
+      # '@', when `DefaultValue` does not fit in 32 bits, or when the cvar
+      # exists with another type. A failing transaction never undoes
+      # the registration.
+      Register<epic_internal><native>(DefaultValue: int, Help: string)<transacts><decides>: void
+    }
+
+    using { /UnrealEngine.com/Temporary/SpatialMath }
+    using { /Verse.org/Colors }
+    using { /Verse.org/Native }
+    using { /Verse.org/SpatialMath }
+    # A bool console variable, found by its full `Name`. `Get` reads any bool
+    # cvar. `Register` creates one named `<Owner>.Verse.<Name>`, such
+    # as `MyGame.Verse.BoostEnabled`.
+    cvar_logic<epic_internal><native> := class<final> {
+      # Gets the value. Fails when the cvar does not exist, and fails with an
+      # error log when it is not a bool.
+      Get<epic_internal><native>()<decides><reads><predicts>: logic
+
+      # The full console variable name, such as `MyGame.Verse.BoostEnabled`.
+      Name<epic_internal><native>: string
+
+      # Registers the cvar with normal flags, so the console, ini, -dpcvars and
+      # hotfixes can set it, including a value set before this call. Keeps the
+      # cvar and its current value when it already exists as a bool. Fails when
+      # `Name` is not `<Owner>.Verse.<Name>` or contains whitespace, '=', ',' or
+      # '@', or when the cvar exists with another type. A failing transaction
+      # never undoes the registration.
+      Register<epic_internal><native>(DefaultValue: logic, Help: string)<transacts><decides>: void
+    }
+
+    # A string console variable, found by its full `Name`. `Get` reads any
+    # string cvar. `Register` creates one named `<Owner>.Verse.<Name>`, such
+    # as `MyGame.Verse.ArenaName`.
+    cvar_string<epic_internal><native> := class<final> {
+      # Gets the value. Fails when the cvar does not exist, and fails with an
+      # error log when it is not a string.
+      Get<epic_internal><native>()<decides><reads><predicts>: string
+
+      # The full console variable name, such as `MyGame.Verse.ArenaName`.
+      Name<epic_internal><native>: string
+
+      # Registers the cvar with normal flags, so the console, ini, -dpcvars and
+      # hotfixes can set it, including a value set before this call. Keeps the
+      # cvar and its current value when it already exists as a string. Fails
+      # when `Name` is not `<Owner>.Verse.<Name>` or contains whitespace, '=',
+      # ',' or '@', or when the cvar exists with another type. A failing
+      # transaction never undoes the registration.
+      Register<epic_internal><native>(DefaultValue: string, Help: string)<transacts><decides>: void
+    }
+
     # debug draw class to draw debug shapes on screen.
     debug_draw<public><native> := class {
       # Channel will be used to clear specific debug draw.
@@ -4746,10 +5759,6 @@ Temporary<public> := module {
     # debug_draw_channel is the base class used to define debug draw channels.
     debug_draw_channel<public><native> := class<abstract> {}
 
-    using { /UnrealEngine.com/Temporary/SpatialMath }
-    using { /Verse.org/Colors }
-    using { /Verse.org/Native }
-    using { /Verse.org/SpatialMath }
     # Enumerated presets for policies describing a desired draw duration.
     debug_draw_duration_policy<public><native> := enum {
       FiniteDuration
@@ -4774,7 +5783,7 @@ Temporary<public> := module {
 
       # Sets the default log level of the displayed message. See log_level enum
       # for more info on log levels. Defaults to log_level.Normal.
-      DefaultLevel<public><native>: log_level = external {}
+      DefaultLevel<public><native><predicts>: log_level = external {}
 
       @available { MinUploadedAtFNVersion := 4000 }
       # If set to greater than 0.0, displays the log on the screen in
@@ -4797,7 +5806,7 @@ Temporary<public> := module {
       (/UnrealEngine.com/Temporary/Diagnostics/log:)Print<public>(
         Message: string,
         ?Level: log_level = external {}
-      )<computes>: void = external {}
+      )<computes><predicts>: void = external {}
 
       # Prints the current script call stack using the given log level.
       PrintCallStack<public><native>(?Level: log_level = external {})<computes>: void
@@ -5001,7 +6010,7 @@ Temporary<public> := module {
     # Returns the squared length of `V`.
     (
       V: (/UnrealEngine.com/Temporary/SpatialMath:)vector3
-    ).(/UnrealEngine.com/Temporary/SpatialMath:)LengthSquared<public>()<computes>: float = external {}
+    ).(/UnrealEngine.com/Temporary/SpatialMath:)LengthSquared<public>()<computes><predicts>: float = external {}
 
     # Makes a unit length `vector3` pointing in the same direction of `V`.
     # Fails if `V.IsAlmostZero[] or not V.IsFinite[]`.
@@ -5531,13 +6540,13 @@ Temporary<public> := module {
     # 3-dimensional vector with `float` components.
     (/UnrealEngine.com/Temporary/SpatialMath:)vector3<public><native> := struct<concrete><computes><persistable> {
       @editable
-      X<public><native>: float = external {}
+      X<public><native><predicts>: float = external {}
 
       @editable
-      Y<public><native>: float = external {}
+      Y<public><native><predicts>: float = external {}
 
       @editable
-      Z<public><native>: float = external {}
+      Z<public><native><predicts>: float = external {}
     }
   }
 
@@ -5694,7 +6703,7 @@ Temporary<public> := module {
     (/UnrealEngine.com/Temporary/UI:)DotProduct<public>(
       V1: (/UnrealEngine.com/Temporary/UI:)vector2i,
       V2: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: int = external {}
+    )<computes><predicts>: int = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` that is component-wise equal to `V1` and `V2`.
@@ -5703,7 +6712,7 @@ Temporary<public> := module {
     (/UnrealEngine.com/Temporary/UI:)Equals<public>(
       V1: (/UnrealEngine.com/Temporary/UI:)vector2i,
       V2: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes><decides>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><decides><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     # Returns the `player_ui` associated with `Player`.
     # Fails if there is no `player_ui` associated with `Player`.
@@ -5764,7 +6773,7 @@ Temporary<public> := module {
     # Makes a `string` representation of `V`.
     (/UnrealEngine.com/Temporary/UI:)ToString<public>(
       V: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: string = external {}
+    )<computes><predicts>: string = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by converting the components of `V` to `float`s.
@@ -6032,70 +7041,70 @@ Temporary<public> := module {
     (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2,
       Right: float
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` by multiplying the components of `Left` by `Right`.
     (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
       Right: int
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by multiplying the components of `Right` by `Left`.
     (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
       Left: float,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` by multiplying the components of `Right` by `Left`.
     (/UnrealEngine.com/Temporary/UI:)operator'*'<public>(
       Left: int,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by component-wise addition of `Left` and `Right`.
     (/UnrealEngine.com/Temporary/UI:)operator'+'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` by component-wise addition of `Left` and `Right`.
     (/UnrealEngine.com/Temporary/UI:)operator'+'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by component-wise subtraction of `Right` from `Left`.
     (/UnrealEngine.com/Temporary/UI:)operator'-'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` by component-wise subtraction of `Right` from `Left`.
     (/UnrealEngine.com/Temporary/UI:)operator'-'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2i,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by component-wise division of `Left` by `Right`.
     (/UnrealEngine.com/Temporary/UI:)operator'/'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2,
       Right: (/UnrealEngine.com/Temporary/UI:)vector2
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2` by dividing the components of `Left` by `Right`.
     (/UnrealEngine.com/Temporary/UI:)operator'/'<public>(
       Left: (/UnrealEngine.com/Temporary/UI:)vector2,
       Right: float
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     # Used by`widget` orientation modes.
     orientation<public><native> := enum {
@@ -6174,13 +7183,13 @@ Temporary<public> := module {
     # Makes a `vector2` by inverting the signs of `Operand`.
     (/UnrealEngine.com/Temporary/UI:)prefix'-'<public>(
       Operand: (/UnrealEngine.com/Temporary/UI:)vector2
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2 = external {}
 
     @available { MinUploadedAtFNVersion := 4400 }
     # Makes a `vector2i` by inverting the signs of `Operand`.
     (/UnrealEngine.com/Temporary/UI:)prefix'-'<public>(
       Operand: (/UnrealEngine.com/Temporary/UI:)vector2i
-    )<computes>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
+    )<computes><predicts>: (/UnrealEngine.com/Temporary/UI:)vector2i = external {}
 
     # Safe zone box is a container of a single child widget slot that ensures
     # its slot content stays out of unsafe zone across platforms.
@@ -6461,21 +7470,21 @@ Temporary<public> := module {
     using { /Verse.org/Temporary/EpicGamesRestricted/Network }
     @replicatable
     # 2-dimensional vector with `float` components.
-    (/UnrealEngine.com/Temporary/UI:)vector2<public><native> := struct<concrete><computes><persistable> {
+    (/UnrealEngine.com/Temporary/UI:)vector2<public><native> := struct<concrete><computes><persistable><predicts> {
       @editable
-      X<public><native>: float = external {}
+      X<public><native><predicts>: float = external {}
 
       @editable
-      Y<public><native>: float = external {}
+      Y<public><native><predicts>: float = external {}
     }
 
     # 2-dimensional vector with `int` components.
-    (/UnrealEngine.com/Temporary/UI:)vector2i<public><native> := struct<concrete><computes><persistable> {
+    (/UnrealEngine.com/Temporary/UI:)vector2i<public><native> := struct<concrete><computes><persistable><predicts> {
       @editable
-      X<public><native>: int = external {}
+      X<public><native><predicts>: int = external {}
 
       @editable
-      Y<public><native>: int = external {}
+      Y<public><native><predicts>: int = external {}
     }
 
     # `widget` vertical alignment mode.
@@ -6741,6 +7750,10 @@ Tests<public> := module {
 
     # Force a client garbage collection for all connected clients
     ForceGarbageCollectionOnAllClients<epic_internal><native>(): void
+
+    # Returns how many calls to the Epic-authored function `Name` in `Qualifier`
+    # the Verse function report has counted. `Name` may omit the parameter list.
+    GetReportedFunctionCallCount<epic_internal><native>(Name: string, Qualifier: string)<transacts>: int
 
     GetSavedDir<epic_internal><native>(): string
 
